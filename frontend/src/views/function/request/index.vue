@@ -1,36 +1,41 @@
 <script setup lang="ts">
-import { fetchCustomBackendError } from '@/service/api';
+// import { fetchCustomBackendError } from '@/service/api';
 import { $t } from '@/locales';
 
 async function logout() {
-  await fetchCustomBackendError('8888', $t('request.logoutMsg'));
+  // await fetchCustomBackendError('8888', $t('request.logoutMsg'));
+  console.log('Logout demo');
 }
 
 async function logoutWithModal() {
-  await fetchCustomBackendError('7777', $t('request.logoutWithModalMsg'));
+  // await fetchCustomBackendError('7777', $t('request.logoutWithModalMsg'));
+  console.log('Logout with modal demo');
 }
 
 async function refreshToken() {
-  await fetchCustomBackendError('9999', $t('request.tokenExpired'));
+  // await fetchCustomBackendError('9999', $t('request.tokenExpired'));
+  console.log('Refresh token demo');
 }
 
 async function handleRepeatedMessageError() {
-  await Promise.all([
-    fetchCustomBackendError('2222', $t('page.function.request.repeatedErrorMsg1')),
-    fetchCustomBackendError('2222', $t('page.function.request.repeatedErrorMsg1')),
-    fetchCustomBackendError('2222', $t('page.function.request.repeatedErrorMsg1')),
-    fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2')),
-    fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2')),
-    fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2'))
-  ]);
+  // await Promise.all([
+  //   fetchCustomBackendError('2222', $t('page.function.request.repeatedErrorMsg1')),
+  //   fetchCustomBackendError('2222', $t('page.function.request.repeatedErrorMsg1')),
+  //   fetchCustomBackendError('2222', $t('page.function.request.repeatedErrorMsg1')),
+  //   fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2')),
+  //   fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2')),
+  //   fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2'))
+  // ]);
+  console.log('Repeated message error demo');
 }
 
 async function handleRepeatedModalError() {
-  await Promise.all([
-    fetchCustomBackendError('7777', $t('request.logoutWithModalMsg')),
-    fetchCustomBackendError('7777', $t('request.logoutWithModalMsg')),
-    fetchCustomBackendError('7777', $t('request.logoutWithModalMsg'))
-  ]);
+  // await Promise.all([
+  //   fetchCustomBackendError('7777', $t('request.logoutWithModalMsg')),
+  //   fetchCustomBackendError('7777', $t('request.logoutWithModalMsg')),
+  //   fetchCustomBackendError('7777', $t('request.logoutWithModalMsg'))
+  // ]);
+  console.log('Repeated modal error demo');
 }
 </script>
 

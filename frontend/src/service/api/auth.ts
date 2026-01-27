@@ -1,48 +1,43 @@
 import { request } from '../request';
 
 /**
- * Login
- *
- * @param userName User name
- * @param password Password
+ * 认证相关API
  */
-export function fetchLogin(userName: string, password: string) {
-  return request<Api.Auth.LoginToken>({
+export function fetchLogin(data: Api.Auth.LoginRequest) {
+  return request<Api.Auth.LoginResponse>({
     url: '/auth/login',
     method: 'post',
-    data: {
-      userName,
-      password
-    }
+    data
   });
 }
 
-/** Get user info */
-export function fetchGetUserInfo() {
-  return request<Api.Auth.UserInfo>({ url: '/auth/getUserInfo' });
-}
-
-/**
- * Refresh token
- *
- * @param refreshToken Refresh token
- */
-export function fetchRefreshToken(refreshToken: string) {
-  return request<Api.Auth.LoginToken>({
-    url: '/auth/refreshToken',
+export function fetchRegisterStudent(data: Api.Auth.StudentRegisterRequest) {
+  return request<null>({
+    url: '/auth/register/student',
     method: 'post',
-    data: {
-      refreshToken
-    }
+    data
   });
 }
 
-/**
- * return custom backend error
- *
- * @param code error code
- * @param msg error message
- */
-export function fetchCustomBackendError(code: string, msg: string) {
-  return request({ url: '/auth/error', params: { code, msg } });
+export function fetchRegisterTeacher(data: Api.Auth.TeacherRegisterRequest) {
+  return request<null>({
+    url: '/auth/register/teacher',
+    method: 'post',
+    data
+  });
+}
+
+export function fetchRefreshToken(data: Api.Auth.RefreshTokenRequest) {
+  return request<Api.Auth.LoginResponse>({
+    url: '/auth/refresh',
+    method: 'post',
+    data
+  });
+}
+
+export function fetchLogout() {
+  return request<null>({
+    url: '/auth/logout',
+    method: 'post'
+  });
 }

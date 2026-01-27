@@ -53,7 +53,15 @@ async function handleToggleAccount(account: Account) {
   loginAccount.value = account.key;
 
   startLoading();
-  await authStore.login(account.userName, account.password, false);
+  // 修复：使用正确的登录参数
+  await authStore.login(
+    {
+      username: account.userName,
+      password: account.password,
+      userType: 'ADMIN'
+    },
+    false
+  );
   tabStore.initTabStore(route);
   endLoading();
   appStore.reloadPage();

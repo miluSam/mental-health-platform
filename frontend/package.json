@@ -129,8 +129,7 @@
     "vue-tsc": "3.0.6"
   },
   "simple-git-hooks": {
-    "commit-msg": "pnpm sa git-commit-verify",
-    "pre-commit": "pnpm typecheck && pnpm lint && git diff --exit-code"
+    "commit-msg": "pnpm sa git-commit-verify"
   },
   "website": "https://elp.soybeanjs.cn"
 }

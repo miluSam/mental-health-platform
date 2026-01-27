@@ -2,7 +2,7 @@ import { computed, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { defineStore } from 'pinia';
 import { useLoading } from '@sa/hooks';
-import { fetchGetUserInfo, fetchLogin } from '@/service/api';
+import { fetchLogin, fetchLogout, fetchRegisterStudent, fetchRegisterTeacher } from '@/service/api/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
 import { SetupStoreId } from '@/enum';
@@ -22,17 +22,25 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const token = ref(getToken());
 
   const userInfo: Api.Auth.UserInfo = reactive({
-    userId: '',
+    id: 0,
+    userId: 0,
+    username: '',
     userName: '',
+    realName: '',
+    userType: 'STUDENT',
+    email: '',
+    phone: '',
+    permissions: [],
     roles: [],
-    buttons: []
+    buttons: [],
+    lastLoginTime: '',
+    studentInfo: undefined,
+    teacherInfo: undefined
   });
 
   /** is super role in static route */
   const isStaticSuper = computed(() => {
-    const { VITE_AUTH_ROUTE_MODE, VITE_STATIC_SUPER_ROLE } = import.meta.env;
-
-    return VITE_AUTH_ROUTE_MODE === 'static' && userInfo.roles.includes(VITE_STATIC_SUPER_ROLE);
+    return userInfo.userType === 'ADMIN';
   });
 
   /** Is login */
@@ -54,30 +62,26 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     routeStore.resetStore();
   }
 
-  /** Record the user ID of the previous login session Used to compare with the current user ID on next login */
+  /** Record the user ID of the previous login session */
   function recordUserId() {
-    if (!userInfo.userId) {
+    if (!userInfo.id) {
       return;
     }
 
-    // Store current user ID locally for next login comparison
-    localStg.set('lastLoginUserId', userInfo.userId);
+    localStg.set('lastLoginUserId', String(userInfo.id));
   }
 
   /**
-   * Check if current login user is different from previous login user If different, clear all tabs
-   *
-   * @returns {boolean} Whether to clear all tabs
+   * Check if current login user is different from previous login user
    */
   function checkTabClear(): boolean {
-    if (!userInfo.userId) {
+    if (!userInfo.id) {
       return false;
     }
 
     const lastLoginUserId = localStg.get('lastLoginUserId');
 
-    // Clear all tabs if current user is different from previous user
-    if (lastLoginUserId !== userInfo.userId) {
+    if (lastLoginUserId !== String(userInfo.id)) {
       localStg.remove('globalTabs');
       tabStore.clearTabs();
 
@@ -89,80 +93,136 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   /**
    * Login
-   *
-   * @param userName User name
-   * @param password Password
-   * @param [redirect=true] Whether to redirect after login. Default is `true`
    */
-  async function login(userName: string, password: string, redirect = true) {
+  async function login(loginData: Api.Auth.LoginRequest, redirect = true) {
     startLoading();
 
-    const { data: loginToken, error } = await fetchLogin(userName, password);
+    try {
+      const result = await fetchLogin(loginData);
 
-    if (!error) {
-      const pass = await loginByToken(loginToken);
+      console.log('Login result:', result); // 调试日志
 
-      if (pass) {
-        // Check if the tab needs to be cleared
-        const isClear = checkTabClear();
-        let needRedirect = redirect;
+      // 从包装对象中提取真实数据
+      const data = result?.data;
 
-        if (isClear) {
-          // If the tab needs to be cleared,it means we don't need to redirect.
-          needRedirect = false;
+      console.log('Login data:', data); // 调试数据
+      console.log('Token:', data?.token); // 调试token
+      console.log('UserInfo:', data?.userInfo); // 调试用户信息
+
+      if (data) {
+        const pass = await loginByToken(data);
+
+        if (pass) {
+          const isClear = checkTabClear();
+          let needRedirect = redirect;
+
+          if (isClear) {
+            needRedirect = false;
+          }
+
+          await redirectFromLogin(needRedirect);
+
+          window.$notification?.success({
+            title: $t('page.login.common.loginSuccess'),
+            message: $t('page.login.common.welcomeBack', { userName: userInfo.realName }),
+            duration: 4500
+          });
         }
-        await redirectFromLogin(needRedirect);
-
-        window.$notification?.success({
-          title: $t('page.login.common.loginSuccess'),
-          message: $t('page.login.common.welcomeBack', { userName: userInfo.userName }),
-          duration: 4500
-        });
+      } else {
+        window.$message?.error('登录失败：未收到服务器响应');
       }
-    } else {
+    } catch (error) {
+      console.error('Login failed:', error);
+      window.$message?.error('登录失败，请检查用户名和密码');
       resetStore();
     }
 
     endLoading();
   }
 
-  async function loginByToken(loginToken: Api.Auth.LoginToken) {
-    // 1. stored in the localStorage, the later requests need it in headers
-    localStg.set('token', loginToken.token);
-    localStg.set('refreshToken', loginToken.refreshToken);
-
-    // 2. get user info
-    const pass = await getUserInfo();
-
-    if (pass) {
-      token.value = loginToken.token;
-
-      return true;
+  async function loginByToken(loginResponse: Api.Auth.LoginResponse) {
+    // 验证返回数据
+    if (!loginResponse) {
+      window.$message?.error('登录失败：服务器返回数据为空');
+      return false;
     }
 
-    return false;
+    if (!loginResponse.token) {
+      window.$message?.error('登录失败：未获取到token');
+      return false;
+    }
+
+    if (!loginResponse.userInfo) {
+      window.$message?.error('登录失败：未获取到用户信息');
+      return false;
+    }
+
+    // 存储token
+    localStg.set('token', loginResponse.token);
+    localStg.set('refreshToken', loginResponse.refreshToken);
+
+    // 更新用户信息，并根据userType生成roles，添加兼容字段
+    const userInfoWithRoles = {
+      ...loginResponse.userInfo,
+      userId: loginResponse.userInfo.id, // 兼容旧代码
+      userName: loginResponse.userInfo.username, // 兼容旧代码
+      roles: [loginResponse.userInfo.userType], // 将userType作为role
+      buttons: [] // 初始化按钮权限
+    };
+
+    Object.assign(userInfo, userInfoWithRoles);
+    token.value = loginResponse.token;
+
+    return true;
   }
 
-  async function getUserInfo() {
-    const { data: info, error } = await fetchGetUserInfo();
-
-    if (!error) {
-      // update store
-      Object.assign(userInfo, info);
-
+  /**
+   * 学生注册
+   */
+  async function registerStudent(registerData: Api.Auth.StudentRegisterRequest) {
+    try {
+      await fetchRegisterStudent(registerData);
+      window.$message?.success('注册成功，请登录');
       return true;
+    } catch (error) {
+      console.error('Student registration failed:', error);
+      return false;
     }
+  }
 
-    return false;
+  /**
+   * 教师注册
+   */
+  async function registerTeacher(registerData: Api.Auth.TeacherRegisterRequest) {
+    try {
+      await fetchRegisterTeacher(registerData);
+      window.$message?.success('注册成功，请登录');
+      return true;
+    } catch (error) {
+      console.error('Teacher registration failed:', error);
+      return false;
+    }
+  }
+
+  /**
+   * 登出
+   */
+  async function logout() {
+    try {
+      await fetchLogout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    } finally {
+      resetStore();
+    }
   }
 
   async function initUserInfo() {
     const hasToken = getToken();
 
     if (hasToken) {
-      const pass = await getUserInfo();
-
-      if (!pass) {
+      // 如果有token但没有用户信息，说明需要重新登录
+      if (!userInfo.id) {
         resetStore();
       }
     }
@@ -176,6 +236,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     loginLoading,
     resetStore,
     login,
+    registerStudent,
+    registerTeacher,
+    logout,
     initUserInfo
   };
 });
