@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { fetchMessages, markMessageAsRead, markAllMessagesAsRead, deleteMessage } from '@/service/api';
+import { startAssessment } from '@/service/api/student';
 
 defineOptions({ name: 'Messages' });
 
+const router = useRouter();
 const loading = ref(false);
 const activeTab = ref('all');
 
@@ -15,11 +18,11 @@ interface Message {
   content: string;
   time: string;
   isRead: boolean;
+  relatedId?: number;
 }
 
 const messages = ref<Message[]>([]);
 
-// 简化消息类型，移除可被私信替代的类型
 const typeMap: Record<string, { label: string; icon: string; color: string }> = {
   assessment: { label: '测评提醒', icon: 'i-carbon-document', color: '#409eff' },
   report: { label: '报告通知', icon: 'i-carbon-chart-bar', color: '#67c23a' },
@@ -45,7 +48,6 @@ async function loadMessages() {
   try {
     const { data, error } = await fetchMessages();
     if (!error && data) {
-      // 过滤掉可被私信替代的消息类型
       messages.value = data.filter((m: Message) => ['assessment', 'report', 'system'].includes(m.type));
     }
   } finally {
@@ -80,11 +82,35 @@ async function handleDelete(msg: Message) {
   }
 }
 
-function handleViewDetail(msg: Message) {
+// 前往测评页面 - 直接开始答题
+async function handleGoToAssessment(msg: Message) {
   if (!msg.isRead) {
-    handleMarkRead(msg);
+    markMessageAsRead(msg.id);
+    msg.isRead = true;
   }
-  ElMessage.info(`查看详情：${msg.title}`);
+  
+  if (msg.relatedId) {
+    loading.value = true;
+    try {
+      const { data, error } = await startAssessment({ scaleId: msg.relatedId });
+      if (!error && data) {
+        ElMessage.success('测评开始');
+        router.push(`/student-module/assessment-take/${data.id}`);
+      }
+    } catch {
+      ElMessage.warning('请在量表列表中查看您的测评');
+      router.push('/public-module/scales');
+    } finally {
+      loading.value = false;
+    }
+  } else {
+    router.push('/public-module/scales');
+  }
+}
+
+// 前往报告页面
+function handleGoToReport() {
+  router.push('/student-module/reports');
 }
 
 onMounted(() => {
@@ -143,8 +169,23 @@ onMounted(() => {
               <ElButton v-if="!msg.isRead" type="primary" link size="small" @click="handleMarkRead(msg)">
                 标记已读
               </ElButton>
-              <ElButton type="primary" link size="small" @click="handleViewDetail(msg)">
-                查看详情
+              <ElButton 
+                v-if="msg.type === 'assessment'" 
+                type="success" 
+                link 
+                size="small" 
+                @click="handleGoToAssessment(msg)"
+              >
+                <i class="i-carbon-arrow-right mr-1" />前往测评
+              </ElButton>
+              <ElButton 
+                v-if="msg.type === 'report'" 
+                type="success" 
+                link 
+                size="small" 
+                @click="handleGoToReport"
+              >
+                <i class="i-carbon-document mr-1" />查看报告
               </ElButton>
               <ElButton type="danger" link size="small" @click="handleDelete(msg)">
                 删除
