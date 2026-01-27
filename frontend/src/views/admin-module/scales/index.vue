@@ -1,8 +1,10 @@
 <script setup lang="tsx">
 import { ref } from 'vue';
-import { ElButton, ElMessage, ElMessageBox, ElPopconfirm, ElTag } from 'element-plus';
+import { ElButton, ElMessage, ElMessageBox, ElPopconfirm, ElTag, ElUpload } from 'element-plus';
+import type { UploadProps, UploadRawFile } from 'element-plus';
 import { fetchScaleList, deleteScale, setScalePublic, setScaleActive } from '@/service/api';
 import { useTableOperate, useUIPaginatedTable, defaultTransform } from '@/hooks/common/table';
+import { request } from '@/service/request';
 import ScaleDrawer from './modules/scale-drawer.vue';
 
 defineOptions({ name: 'AdminScaleManage' });
@@ -117,6 +119,8 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
 const drawerVisible = ref(false);
 const operateType = ref<'add' | 'edit'>('add');
 const editingId = ref<number | null>(null);
+const importDialogVisible = ref(false);
+const uploading = ref(false);
 
 function handleAdd() {
   operateType.value = 'add';
@@ -163,6 +167,59 @@ function resetSearchParams() {
     isActive: '',
     keyword: ''
   };
+}
+
+// 导入相关
+function handleImport() {
+  importDialogVisible.value = true;
+}
+
+function downloadTemplate() {
+  window.open('/api/scale/import/template', '_blank');
+}
+
+const beforeUpload: UploadProps['beforeUpload'] = (rawFile: UploadRawFile) => {
+  const isExcel = rawFile.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+    || rawFile.type === 'application/vnd.ms-excel'
+    || rawFile.name.endsWith('.xlsx')
+    || rawFile.name.endsWith('.xls');
+  
+  if (!isExcel) {
+    ElMessage.error('只能上传Excel文件！');
+    return false;
+  }
+  
+  if (rawFile.size / 1024 / 1024 > 10) {
+    ElMessage.error('文件大小不能超过10MB！');
+    return false;
+  }
+  
+  return true;
+};
+
+async function handleUpload(options: any) {
+  uploading.value = true;
+  const formData = new FormData();
+  formData.append('file', options.file);
+  
+  try {
+    const response = await request.post('/scale/import/excel', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    
+    if (response.data?.code === 200) {
+      const result = response.data.data;
+      ElMessage.success(`导入成功！量表：${result.scaleName}，题目数：${result.totalQuestions}`);
+      importDialogVisible.value = false;
+      getData();
+    } else {
+      ElMessage.error(response.data?.message || '导入失败');
+    }
+  } catch (error: any) {
+    ElMessage.error(error.message || '导入失败');
+  } finally {
+    uploading.value = false;
+  }
 }
 </script>
 
@@ -219,6 +276,10 @@ function resetSearchParams() {
               <template #icon><icon-mdi-plus /></template>
               新增量表
             </ElButton>
+            <ElButton type="success" @click="handleImport">
+              <template #icon><icon-mdi-upload /></template>
+              导入量表
+            </ElButton>
             <TableHeaderOperation v-model:columns="columnChecks" :loading="loading" :show-add="false" :show-delete="false" @refresh="getData" />
           </div>
         </div>
@@ -240,6 +301,45 @@ function resetSearchParams() {
     </ElCard>
 
     <ScaleDrawer v-model:visible="drawerVisible" :operate-type="operateType" :scale-id="editingId" @submitted="getData" />
+    
+    <!-- 导入对话框 -->
+    <ElDialog v-model="importDialogVisible" title="导入量表" width="500px">
+      <div class="mb-16px">
+        <ElAlert type="info" :closable="false">
+          <template #title>
+            <div>
+              <p>请按照模板格式填写量表信息后上传Excel文件</p>
+              <p class="mt-8px">
+                <ElButton type="primary" link @click="downloadTemplate">
+                  <icon-mdi-download class="mr-4px" />
+                  下载导入模板
+                </ElButton>
+              </p>
+            </div>
+          </template>
+        </ElAlert>
+      </div>
+      
+      <ElUpload
+        class="upload-demo"
+        drag
+        :auto-upload="true"
+        :show-file-list="false"
+        :before-upload="beforeUpload"
+        :http-request="handleUpload"
+        accept=".xlsx,.xls"
+      >
+        <div class="el-upload__text" v-if="!uploading">
+          <icon-mdi-file-excel class="text-40px text-green-500 mb-8px" />
+          <div>将文件拖到此处，或<em>点击上传</em></div>
+          <div class="el-upload__tip">只能上传xlsx/xls文件，且不超过10MB</div>
+        </div>
+        <div v-else class="flex flex-col items-center">
+          <icon-mdi-loading class="text-40px text-blue-500 animate-spin mb-8px" />
+          <div>正在导入...</div>
+        </div>
+      </ElUpload>
+    </ElDialog>
   </div>
 </template>
 

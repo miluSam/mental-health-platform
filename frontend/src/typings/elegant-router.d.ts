@@ -46,6 +46,7 @@ declare module "@elegant-router/types" {
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "public-module": "/public-module";
+    "public-module_chat": "/public-module/chat";
     "public-module_health-zone": "/public-module/health-zone";
     "public-module_messages": "/public-module/messages";
     "public-module_scales": "/public-module/scales";
@@ -57,6 +58,7 @@ declare module "@elegant-router/types" {
     "teacher-module_consultations": "/teacher-module/consultations";
     "teacher-module_focus-students": "/teacher-module/focus-students";
     "teacher-module_group-stats": "/teacher-module/group-stats";
+    "teacher-module_group-tasks": "/teacher-module/group-tasks";
     "teacher-module_help-contacts": "/teacher-module/help-contacts";
     "teacher-module_resources": "/teacher-module/resources";
     "teacher-module_scales": "/teacher-module/scales";
@@ -149,6 +151,7 @@ declare module "@elegant-router/types" {
     | "admin-module_system"
     | "admin-module_user"
     | "home"
+    | "public-module_chat"
     | "public-module_health-zone"
     | "public-module_messages"
     | "public-module_scales"
@@ -158,6 +161,7 @@ declare module "@elegant-router/types" {
     | "teacher-module_consultations"
     | "teacher-module_focus-students"
     | "teacher-module_group-stats"
+    | "teacher-module_group-tasks"
     | "teacher-module_help-contacts"
     | "teacher-module_resources"
     | "teacher-module_scales"

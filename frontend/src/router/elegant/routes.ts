@@ -145,7 +145,8 @@ export const generatedRoutes: GeneratedRoute[] = [
       title: 'home',
       i18nKey: 'route.home',
       icon: 'mdi:monitor-dashboard',
-      order: 1
+      order: 1,
+      hideInMenu: true
     }
   },
   {
@@ -184,6 +185,17 @@ export const generatedRoutes: GeneratedRoute[] = [
       order: 1
     },
     children: [
+      {
+        name: 'public-module_chat',
+        path: '/public-module/chat',
+        component: 'view.public-module_chat',
+        meta: {
+          title: 'public-module_chat',
+          i18nKey: 'route.public-module_chat',
+          icon: 'mdi:chat-processing',
+          order: 4
+        }
+      },
       {
         name: 'public-module_health-zone',
         path: '/public-module/health-zone',
@@ -306,6 +318,18 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'teacher-module_group-stats',
           i18nKey: 'route.teacher-module_group-stats',
           icon: 'mdi:chart-bar',
+          roles: ['ADMIN', 'TEACHER']
+        }
+      },
+      {
+        name: 'teacher-module_group-tasks',
+        path: '/teacher-module/group-tasks',
+        component: 'view.teacher-module_group-tasks',
+        meta: {
+          title: 'teacher-module_group-tasks',
+          i18nKey: 'route.teacher-module_group-tasks',
+          icon: 'mdi:clipboard-check-multiple',
+          order: 4,
           roles: ['ADMIN', 'TEACHER']
         }
       },

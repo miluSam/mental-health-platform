@@ -203,6 +203,26 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     }
 
     handleConstantAndAuthRoutes();
+    
+    // 根据用户角色设置首页
+    const userType = authStore.userInfo.userType;
+    let homeRoute: LastLevelRouteKey = 'public-module_scales';
+    
+    switch (userType) {
+      case 'ADMIN':
+        homeRoute = 'admin-module_user';
+        break;
+      case 'TEACHER':
+        homeRoute = 'teacher-module_group-stats';
+        break;
+      case 'STUDENT':
+      default:
+        homeRoute = 'public-module_scales';
+        break;
+    }
+    
+    setRouteHome(homeRoute);
+    handleUpdateRootRouteRedirect(homeRoute);
 
     setIsInitAuthRoute(true);
   }
