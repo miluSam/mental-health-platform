@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, onUnmounted } from 'vue';
+import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { fetchConversations, fetchChatHistory, sendChatMessage, markChatAsRead, searchChatUsers } from '@/service/api';
 import { useAuthStore } from '@/store/modules/auth';
@@ -17,6 +17,9 @@ const newMessage = ref('');
 const messageListRef = ref<HTMLElement | null>(null);
 const wsConnected = ref(false);
 
+// 当前用户ID
+const currentUserId = computed(() => authStore.userInfo.id);
+
 // 新建会话相关
 const showNewChatDialog = ref(false);
 const searchKeyword = ref('');
@@ -25,6 +28,11 @@ const searching = ref(false);
 
 let stompClient: Client | null = null;
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+// 判断消息是否是自己发的
+function isMyMessage(msg: Api.Chat.ChatMessageVO): boolean {
+  return msg.senderId === currentUserId.value;
+}
 
 // 加载会话列表
 async function loadConversations() {
@@ -176,62 +184,104 @@ function initWebSocket() {
   const token = localStg.get('token');
   if (!token) {
     console.warn('No token, WebSocket disabled');
+    // 没有WebSocket时使用轮询
+    startPolling();
     return;
   }
   
   try {
+    const wsUrl = import.meta.env.DEV 
+      ? 'ws://localhost:8080/api/ws' 
+      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/ws`;
+    
     stompClient = new Client({
-      brokerURL: 'ws://localhost:8080/api/ws',
+      brokerURL: wsUrl,
       connectHeaders: {
         Authorization: `Bearer ${token}`
       },
-      reconnectDelay: 10000,
+      reconnectDelay: 5000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
       debug: (str) => {
-        if (str.includes('error') || str.includes('Error')) {
-          console.warn('STOMP:', str);
-        }
+        console.log('STOMP:', str);
       },
       onConnect: () => {
-        console.log('WebSocket connected');
+        console.log('WebSocket connected successfully');
         wsConnected.value = true;
-        const userId = authStore.userInfo.id;
-        stompClient?.subscribe(`/user/${userId}/queue/chat`, (message) => {
+        stopPolling();
+        
+        // 订阅个人消息队列
+        stompClient?.subscribe('/user/queue/chat', (message) => {
+          console.log('Received message:', message.body);
           const chatMessage = JSON.parse(message.body) as Api.Chat.ChatMessageVO;
-          
-          if (currentPartner.value && chatMessage.senderId === currentPartner.value.id) {
-            messages.value.push(chatMessage);
-            scrollToBottom();
-            markChatAsRead(chatMessage.senderId);
-          } else {
-            const conv = conversations.value.find(c => c.id === chatMessage.senderId);
-            if (conv) {
-              conv.unreadCount = (conv.unreadCount || 0) + 1;
-              conv.lastMessage = chatMessage.content;
-              conv.lastTime = chatMessage.createdTime;
-            } else {
-              loadConversations();
-            }
-          }
+          handleIncomingMessage(chatMessage);
         });
       },
       onStompError: (frame) => {
         console.warn('WebSocket STOMP error:', frame.headers['message']);
         wsConnected.value = false;
+        startPolling();
       },
-      onWebSocketError: () => {
+      onWebSocketError: (event) => {
+        console.warn('WebSocket error:', event);
         wsConnected.value = false;
+        startPolling();
       },
       onDisconnect: () => {
+        console.log('WebSocket disconnected');
         wsConnected.value = false;
+        startPolling();
       }
     });
     
     stompClient.activate();
   } catch (e) {
-    console.warn('WebSocket not available');
+    console.warn('WebSocket not available:', e);
     wsConnected.value = false;
+    startPolling();
+  }
+}
+
+// 处理收到的消息
+function handleIncomingMessage(chatMessage: Api.Chat.ChatMessageVO) {
+  if (currentPartner.value && chatMessage.senderId === currentPartner.value.id) {
+    // 当前正在和发送者聊天，直接显示消息
+    messages.value.push(chatMessage);
+    scrollToBottom();
+    markChatAsRead(chatMessage.senderId);
+  } else {
+    // 不是当前聊天对象，更新会话列表
+    const conv = conversations.value.find(c => c.id === chatMessage.senderId);
+    if (conv) {
+      conv.unreadCount = (conv.unreadCount || 0) + 1;
+      conv.lastMessage = chatMessage.content;
+      conv.lastTime = chatMessage.createdTime;
+    } else {
+      loadConversations();
+    }
+  }
+}
+
+// 轮询作为WebSocket的备用方案
+let pollingTimer: ReturnType<typeof setInterval> | null = null;
+let lastMessageTime: string | null = null;
+
+function startPolling() {
+  if (pollingTimer) return;
+  console.log('Starting polling fallback');
+  pollingTimer = setInterval(async () => {
+    if (currentPartner.value) {
+      await loadChatHistory();
+    }
+    await loadConversations();
+  }, 5000); // 每5秒轮询一次
+}
+
+function stopPolling() {
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+    console.log('Stopped polling');
   }
 }
 
@@ -247,6 +297,7 @@ onUnmounted(() => {
   if (searchTimer) {
     clearTimeout(searchTimer);
   }
+  stopPolling();
 });
 </script>
 
@@ -315,14 +366,16 @@ onUnmounted(() => {
             v-for="msg in messages" 
             :key="msg.id"
             class="message-item"
-            :class="{ mine: msg.isMine }"
+            :class="{ mine: isMyMessage(msg) }"
           >
-            <ElAvatar v-if="!msg.isMine" :size="36">{{ msg.senderName?.charAt(0) }}</ElAvatar>
+            <!-- 对方消息：头像在左 -->
+            <ElAvatar v-if="!isMyMessage(msg)" :size="36">{{ currentPartner?.name?.charAt(0) }}</ElAvatar>
             <div class="message-content">
               <div class="message-bubble">{{ msg.content }}</div>
               <div class="message-time">{{ formatTime(msg.createdTime) }}</div>
             </div>
-            <ElAvatar v-if="msg.isMine" :size="36">{{ msg.senderName?.charAt(0) }}</ElAvatar>
+            <!-- 自己消息：头像在右 -->
+            <ElAvatar v-if="isMyMessage(msg)" :size="36">{{ authStore.userInfo.realName?.charAt(0) }}</ElAvatar>
           </div>
         </div>
         
