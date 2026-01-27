@@ -52,6 +52,31 @@ export function exportUsers(params?: Api.Admin.UserSearchParams) {
   });
 }
 
+/** 创建用户 */
+export function createUser(data: {
+  username: string;
+  password: string;
+  realName: string;
+  userType: string;
+  phone?: string;
+  email?: string;
+  studentNo?: string;
+  grade?: string;
+  college?: string;
+  major?: string;
+  className?: string;
+  teacherNo?: string;
+  title?: string;
+  department?: string;
+  isCounselor?: boolean;
+}) {
+  return request<Api.Admin.UserVO>({
+    url: '/admin/users',
+    method: 'post',
+    data
+  });
+}
+
 /** 统计用户数量 */
 export function countUsers(userType?: string) {
   return request<number>({

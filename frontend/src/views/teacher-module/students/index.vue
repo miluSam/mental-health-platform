@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { fetchStudentList, fetchStudentAssessments, addFocusStudent, removeFocusStudent } from '@/service/api/teacher';
+import { fetchStudentList, fetchStudentAssessments, addFocusStudent, removeFocusStudent, sendMessageToStudent } from '@/service/api/teacher';
 
 defineOptions({ name: 'StudentList' });
 
@@ -30,6 +30,15 @@ const focusForm = ref({
   focusReason: '',
   riskLevel: 'MEDIUM',
   notes: ''
+});
+
+// 发送消息弹窗
+const messageDialogVisible = ref(false);
+const messageForm = ref({
+  studentId: 0,
+  studentName: '',
+  title: '',
+  content: ''
 });
 
 const riskLevelMap: Record<string, { label: string; type: any }> = {
@@ -145,6 +154,36 @@ async function handleRemoveFocus(row: Api.Teacher.StudentInfo) {
   }
 }
 
+function handleShowMessageDialog(row: Api.Teacher.StudentInfo) {
+  messageForm.value = {
+    studentId: row.id,
+    studentName: row.name,
+    title: '',
+    content: ''
+  };
+  messageDialogVisible.value = true;
+}
+
+async function handleSendMessage() {
+  if (!messageForm.value.title || !messageForm.value.content) {
+    ElMessage.warning('请填写消息标题和内容');
+    return;
+  }
+  loading.value = true;
+  try {
+    const { error } = await sendMessageToStudent(messageForm.value.studentId, {
+      title: messageForm.value.title,
+      content: messageForm.value.content
+    });
+    if (!error) {
+      ElMessage.success('消息发送成功');
+      messageDialogVisible.value = false;
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
 function handlePageChange(page: number) {
   currentPage.value = page;
   loadStudents();
@@ -248,11 +287,14 @@ onMounted(() => {
             <span v-else class="text-gray-400">-</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="280" fixed="right">
+        <ElTableColumn label="操作" width="320" fixed="right">
           <template #default="{ row }">
             <ElSpace>
               <ElButton type="primary" link @click="handleViewDetail(row)">详情</ElButton>
               <ElButton type="info" link @click="handleViewAssessments(row)">测评记录</ElButton>
+              <ElButton type="success" link @click="handleShowMessageDialog(row)">
+                <i class="i-carbon-send-alt" />发消息
+              </ElButton>
               <ElButton v-if="row.isFocused" type="warning" link @click="handleRemoveFocus(row)">
                 <i class="i-carbon-star-filled" />取消关注
               </ElButton>
@@ -342,6 +384,24 @@ onMounted(() => {
       <template #footer>
         <ElButton @click="focusDialogVisible = false">取消</ElButton>
         <ElButton type="primary" @click="handleAddFocus" :loading="loading">确定</ElButton>
+      </template>
+    </ElDialog>
+    
+    <!-- 发送消息弹窗 -->
+    <ElDialog v-model="messageDialogVisible" :title="`向 ${messageForm.studentName} 发送消息`" width="500px">
+      <ElForm :model="messageForm" label-width="80px">
+        <ElFormItem label="消息标题" required>
+          <ElInput v-model="messageForm.title" placeholder="请输入消息标题" maxlength="50" show-word-limit />
+        </ElFormItem>
+        <ElFormItem label="消息内容" required>
+          <ElInput v-model="messageForm.content" type="textarea" :rows="5" placeholder="请输入消息内容，如心理健康建议、干预指导等" maxlength="500" show-word-limit />
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <ElButton @click="messageDialogVisible = false">取消</ElButton>
+        <ElButton type="primary" @click="handleSendMessage" :loading="loading">
+          <i class="i-carbon-send-alt mr-1" />发送
+        </ElButton>
       </template>
     </ElDialog>
   </div>

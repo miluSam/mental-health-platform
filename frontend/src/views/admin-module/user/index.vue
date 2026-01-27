@@ -117,6 +117,7 @@ const {
   drawerVisible,
   operateType,
   editingData,
+  handleAdd,
   handleEdit,
   checkedRowKeys
 } = useTableOperate(data, 'id', getData);
@@ -192,6 +193,12 @@ function edit(id: number) {
         <div class="flex items-center justify-between">
           <p>用户管理</p>
           <div class="flex gap-8px">
+            <ElButton type="primary" @click="handleAdd">
+              <template #icon>
+                <icon-mdi-plus />
+              </template>
+              添加用户
+            </ElButton>
             <ElButton type="success" @click="handleExport">
               <template #icon>
                 <icon-mdi-download />

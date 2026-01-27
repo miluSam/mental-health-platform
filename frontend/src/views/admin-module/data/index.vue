@@ -2,6 +2,8 @@
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { fetchOverallStatus, fetchRiskByGrade, fetchYearlyTrend, generateSchoolReport, backupDatabase } from '@/service/api';
+import { useEcharts } from '@/hooks/common/echarts';
+import type { ECOption } from '@/hooks/common/echarts';
 
 defineOptions({ name: 'AdminDataManage' });
 
@@ -10,11 +12,52 @@ const overallStatus = ref<Api.Admin.OverallStatus | null>(null);
 const gradeRisk = ref<Api.Admin.GradeRiskDistribution | null>(null);
 const yearlyTrend = ref<Api.Admin.YearlyTrend | null>(null);
 
-const riskLabels: Record<string, string> = {
-  LOW: '低风险',
-  MEDIUM: '中风险',
-  HIGH: '高风险'
-};
+// 风险分布饼图
+const { domRef: pieChartRef, updateOptions: updatePieChart } = useEcharts<ECOption>(() => ({
+  tooltip: { trigger: 'item', formatter: '{b}: {c}人 ({d}%)' },
+  legend: { orient: 'vertical', left: 'left', top: 'center' },
+  series: [{
+    name: '风险分布',
+    type: 'pie',
+    radius: ['40%', '70%'],
+    avoidLabelOverlap: false,
+    itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+    label: { show: true, formatter: '{b}\n{c}人' },
+    data: []
+  }]
+}));
+
+// 年度趋势折线图
+const { domRef: lineChartRef, updateOptions: updateLineChart } = useEcharts<ECOption>(() => ({
+  tooltip: { trigger: 'axis' },
+  legend: { data: ['测评次数'], bottom: 0 },
+  grid: { left: '3%', right: '4%', bottom: '15%', top: '5%', containLabel: true },
+  xAxis: { type: 'category', boundaryGap: false, data: [] },
+  yAxis: { type: 'value' },
+  series: [{
+    name: '测评次数',
+    type: 'line',
+    smooth: true,
+    areaStyle: { opacity: 0.3 },
+    emphasis: { focus: 'series' },
+    data: [],
+    itemStyle: { color: '#409EFF' }
+  }]
+}));
+
+// 年级风险柱状图
+const { domRef: barChartRef, updateOptions: updateBarChart } = useEcharts<ECOption>(() => ({
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  legend: { data: ['低风险', '中风险', '高风险'], bottom: 0 },
+  grid: { left: '3%', right: '4%', bottom: '15%', top: '5%', containLabel: true },
+  xAxis: { type: 'category', data: [] },
+  yAxis: { type: 'value' },
+  series: [
+    { name: '低风险', type: 'bar', stack: 'total', data: [], itemStyle: { color: '#67C23A' } },
+    { name: '中风险', type: 'bar', stack: 'total', data: [], itemStyle: { color: '#E6A23C' } },
+    { name: '高风险', type: 'bar', stack: 'total', data: [], itemStyle: { color: '#F56C6C' } }
+  ]
+}));
 
 async function loadData() {
   loading.value = true;
@@ -25,9 +68,69 @@ async function loadData() {
       fetchYearlyTrend()
     ]);
     
-    if (!statusRes.error) overallStatus.value = statusRes.data;
-    if (!gradeRes.error) gradeRisk.value = gradeRes.data;
-    if (!trendRes.error) yearlyTrend.value = trendRes.data;
+    if (!statusRes.error && statusRes.data) {
+      overallStatus.value = statusRes.data;
+      // 更新饼图
+      const riskData = statusRes.data.riskDistribution || {};
+      updatePieChart(() => ({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}人 ({d}%)' },
+        legend: { orient: 'vertical', left: 'left', top: 'center' },
+        series: [{
+          name: '风险分布',
+          type: 'pie',
+          radius: ['40%', '70%'],
+          avoidLabelOverlap: false,
+          itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+          label: { show: true, formatter: '{b}\n{c}人' },
+          data: [
+            { value: riskData.LOW || 0, name: '低风险', itemStyle: { color: '#67C23A' } },
+            { value: riskData.MEDIUM || 0, name: '中风险', itemStyle: { color: '#E6A23C' } },
+            { value: riskData.HIGH || 0, name: '高风险', itemStyle: { color: '#F56C6C' } }
+          ]
+        }]
+      }));
+    }
+    
+    if (!gradeRes.error && gradeRes.data) {
+      gradeRisk.value = gradeRes.data;
+      // 更新柱状图
+      const stats = gradeRes.data.gradeStats || [];
+      const grades = stats.map(s => s.grade);
+      updateBarChart(() => ({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { data: ['低风险', '中风险', '高风险'], bottom: 0 },
+        grid: { left: '3%', right: '4%', bottom: '15%', top: '5%', containLabel: true },
+        xAxis: { type: 'category', data: grades },
+        yAxis: { type: 'value' },
+        series: [
+          { name: '低风险', type: 'bar', stack: 'total', data: stats.map(s => s.riskDistribution?.LOW || 0), itemStyle: { color: '#67C23A' } },
+          { name: '中风险', type: 'bar', stack: 'total', data: stats.map(s => s.riskDistribution?.MEDIUM || 0), itemStyle: { color: '#E6A23C' } },
+          { name: '高风险', type: 'bar', stack: 'total', data: stats.map(s => s.riskDistribution?.HIGH || 0), itemStyle: { color: '#F56C6C' } }
+        ]
+      }));
+    }
+    
+    if (!trendRes.error && trendRes.data) {
+      yearlyTrend.value = trendRes.data;
+      // 更新折线图
+      const trend = trendRes.data.monthlyTrend || [];
+      updateLineChart(() => ({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['测评次数'], bottom: 0 },
+        grid: { left: '3%', right: '4%', bottom: '15%', top: '5%', containLabel: true },
+        xAxis: { type: 'category', boundaryGap: false, data: trend.map(t => t.month) },
+        yAxis: { type: 'value' },
+        series: [{
+          name: '测评次数',
+          type: 'line',
+          smooth: true,
+          areaStyle: { opacity: 0.3 },
+          emphasis: { focus: 'series' },
+          data: trend.map(t => t.assessmentCount),
+          itemStyle: { color: '#409EFF' }
+        }]
+      }));
+    }
   } finally {
     loading.value = false;
   }
@@ -37,7 +140,6 @@ async function handleGenerateReport() {
   loading.value = true;
   const { data, error } = await generateSchoolReport();
   if (!error && data) {
-    // 下载报告
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -102,48 +204,31 @@ onMounted(() => {
       </ElCol>
     </ElRow>
 
-    <!-- 年级风险分布 -->
-    <ElCard>
-      <template #header>
-        <span>各年级风险分布</span>
-      </template>
-      <ElTable :data="gradeRisk?.gradeStats || []" border>
-        <ElTableColumn prop="grade" label="年级" width="100" />
-        <ElTableColumn prop="totalStudents" label="学生总数" width="100" align="center" />
-        <ElTableColumn label="低风险" align="center">
-          <template #default="{ row }">
-            <ElTag type="success">{{ row.riskDistribution?.LOW || 0 }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="中风险" align="center">
-          <template #default="{ row }">
-            <ElTag type="warning">{{ row.riskDistribution?.MEDIUM || 0 }}</ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="高风险" align="center">
-          <template #default="{ row }">
-            <ElTag type="danger">{{ row.riskDistribution?.HIGH || 0 }}</ElTag>
-          </template>
-        </ElTableColumn>
-      </ElTable>
-    </ElCard>
+    <!-- 图表区域 -->
+    <ElRow :gutter="16">
+      <ElCol :xs="24" :md="12">
+        <ElCard>
+          <template #header><span>风险等级分布</span></template>
+          <div ref="pieChartRef" class="chart-container"></div>
+        </ElCard>
+      </ElCol>
+      <ElCol :xs="24" :md="12">
+        <ElCard>
+          <template #header><span>{{ yearlyTrend?.year || new Date().getFullYear() }}年度测评趋势</span></template>
+          <div ref="lineChartRef" class="chart-container"></div>
+        </ElCard>
+      </ElCol>
+    </ElRow>
 
-    <!-- 年度趋势 -->
+    <!-- 年级风险分布图表 -->
     <ElCard>
-      <template #header>
-        <span>{{ yearlyTrend?.year || new Date().getFullYear() }}年度测评趋势</span>
-      </template>
-      <ElTable :data="yearlyTrend?.monthlyTrend || []" border>
-        <ElTableColumn prop="month" label="月份" width="120" />
-        <ElTableColumn prop="assessmentCount" label="测评次数" align="center" />
-      </ElTable>
+      <template #header><span>各年级风险分布</span></template>
+      <div ref="barChartRef" class="chart-container"></div>
     </ElCard>
 
     <!-- 操作按钮 -->
     <ElCard>
-      <template #header>
-        <span>数据操作</span>
-      </template>
+      <template #header><span>数据操作</span></template>
       <div class="flex gap-16px flex-wrap">
         <ElButton type="primary" @click="handleGenerateReport">
           <template #icon><icon-mdi-file-document /></template>
@@ -167,4 +252,5 @@ onMounted(() => {
 .text-success { color: var(--el-color-success); }
 .text-warning { color: var(--el-color-warning); }
 .text-danger { color: var(--el-color-danger); }
+.chart-container { height: 300px; width: 100%; }
 </style>

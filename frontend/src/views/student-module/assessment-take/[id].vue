@@ -153,7 +153,29 @@ async function handleSubmit() {
     const { data, error } = await submitAssessment(assessmentId.value);
     if (!error && data) {
       ElMessage.success('测评提交成功');
-      router.push(`/student-module/reports?id=${assessmentId.value}`);
+      
+      // 检查是否高风险，弹出咨询预约提示
+      if (data.riskLevel === 'HIGH') {
+        try {
+          await ElMessageBox.confirm(
+            '根据您的测评结果，建议您预约心理咨询师进行专业咨询。\n\n我们的心理咨询师将为您提供专业的心理支持和帮助。',
+            '温馨提示',
+            {
+              confirmButtonText: '立即预约',
+              cancelButtonText: '稍后再说',
+              type: 'warning',
+              distinguishCancelAndClose: true
+            }
+          );
+          // 用户点击立即预约，跳转到预约页面
+          router.push('/student-module/appointments');
+        } catch {
+          // 用户点击稍后再说或关闭，跳转到报告页面
+          router.push(`/student-module/reports?id=${assessmentId.value}`);
+        }
+      } else {
+        router.push(`/student-module/reports?id=${assessmentId.value}`);
+      }
     }
   } catch {
     // 用户取消

@@ -12,6 +12,9 @@ declare namespace Api {
       isPublic?: boolean;
       isActive?: boolean;
       isRecommended?: boolean;
+      instruction?: string;
+      resultInterpretation?: string;
+      targetAudience?: string;
     }
 
     /** 量表详情 */

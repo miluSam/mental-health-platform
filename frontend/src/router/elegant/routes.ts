@@ -257,7 +257,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.student-module_assessment-take',
         meta: {
           title: 'student-module_assessment-take',
-          i18nKey: 'route.student-module_assessment-take'
+          i18nKey: 'route.student-module_assessment-take',
+          hideInMenu: true
         }
       },
       {

@@ -132,6 +132,14 @@ declare namespace Api {
         MEDIUM: number;
         HIGH: number;
       };
+      gradeDistribution?: Record<string, { LOW: number; MEDIUM: number; HIGH: number }>;
+      gradeStats?: Array<{
+        grade: string;
+        totalStudents: number;
+        assessedCount: number;
+        assessmentRate: number;
+        riskDistribution: { LOW: number; MEDIUM: number; HIGH: number };
+      }>;
     }
   }
 }

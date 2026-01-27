@@ -88,6 +88,15 @@ export function updateInterventionStatus(focusId: number, status: string) {
   });
 }
 
+/** 向学生发送消息 */
+export function sendMessageToStudent(studentId: number, data: { title: string; content: string }) {
+  return request<string>({
+    url: `/teacher/students/${studentId}/message`,
+    method: 'post',
+    data
+  });
+}
+
 /**
  * 教师测评管理API
  */
