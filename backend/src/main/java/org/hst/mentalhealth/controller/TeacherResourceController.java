@@ -67,7 +67,7 @@ public class TeacherResourceController {
     }
     
     @DeleteMapping("/{id}")
-    public Result<Void> deleteResource(Authentication authentication, @PathVariable Long id) {
+    public Result<?> deleteResource(Authentication authentication, @PathVariable Long id) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             resourceService.deleteResource(userId, id);
@@ -78,7 +78,7 @@ public class TeacherResourceController {
     }
     
     @PostMapping("/{id}/publish")
-    public Result<Void> publishResource(Authentication authentication, @PathVariable Long id, @RequestParam Boolean publish) {
+    public Result<?> publishResource(Authentication authentication, @PathVariable Long id, @RequestParam Boolean publish) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             resourceService.publishResource(userId, id, publish);

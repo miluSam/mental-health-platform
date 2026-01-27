@@ -76,9 +76,9 @@ public class SecurityConfig {
                 // 学生接口 - ADMIN、TEACHER和STUDENT可以访问
                 .requestMatchers("/student/**").hasAnyRole("ADMIN", "TEACHER", "STUDENT")
                 // 公共接口 - 所有已认证用户可以访问
-                .requestMatchers("/scales/**", "/resources/**").authenticated()
+                .requestMatchers("/scales/**", "/resources/**", "/help-contacts/**").authenticated()
                 // 消息通知 - 所有已认证用户可以访问
-                .requestMatchers("/api/messages/**").authenticated()
+                .requestMatchers("/messages/**").authenticated()
                 // 其他请求需要认证
                 .anyRequest().authenticated()
             )

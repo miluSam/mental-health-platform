@@ -46,7 +46,7 @@ public class ResourceController {
     }
     
     @PostMapping("/{id}/like")
-    public Result<Void> likeResource(@PathVariable Long id, Authentication authentication) {
+    public Result<?> likeResource(@PathVariable Long id, Authentication authentication) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             resourceService.likeResource(userId, id);

@@ -67,7 +67,7 @@ public class ResourceManageController {
     }
     
     @DeleteMapping("/{id}")
-    public Result<Void> deleteResource(Authentication authentication, @PathVariable Long id) {
+    public Result<?> deleteResource(Authentication authentication, @PathVariable Long id) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             resourceService.deleteResource(userId, id);
@@ -78,7 +78,7 @@ public class ResourceManageController {
     }
     
     @PostMapping("/{id}/publish")
-    public Result<Void> publishResource(Authentication authentication, @PathVariable Long id, @RequestParam Boolean publish) {
+    public Result<?> publishResource(Authentication authentication, @PathVariable Long id, @RequestParam Boolean publish) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             resourceService.publishResource(userId, id, publish);
@@ -89,7 +89,7 @@ public class ResourceManageController {
     }
     
     @PostMapping("/{id}/featured")
-    public Result<Void> setFeatured(Authentication authentication, @PathVariable Long id, @RequestParam Boolean featured) {
+    public Result<?> setFeatured(Authentication authentication, @PathVariable Long id, @RequestParam Boolean featured) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             resourceService.setFeatured(userId, id, featured);

@@ -45,7 +45,7 @@ public class FeedbackManageController {
     }
     
     @PostMapping("/{id}/reply")
-    public Result<Void> replyFeedback(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, String> body) {
+    public Result<?> replyFeedback(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, String> body) {
         try {
             Long adminId = Long.parseLong(authentication.getName());
             feedbackService.replyFeedback(adminId, id, body.get("reply"));
@@ -56,7 +56,7 @@ public class FeedbackManageController {
     }
     
     @PostMapping("/{id}/status")
-    public Result<Void> updateStatus(Authentication authentication, @PathVariable Long id, @RequestParam String status) {
+    public Result<?> updateStatus(Authentication authentication, @PathVariable Long id, @RequestParam String status) {
         try {
             Long adminId = Long.parseLong(authentication.getName());
             feedbackService.updateFeedbackStatus(adminId, id, status);

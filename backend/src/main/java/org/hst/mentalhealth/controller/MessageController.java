@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/messages")
+@RequestMapping("/messages")
 @RequiredArgsConstructor
 public class MessageController {
     
@@ -40,7 +40,7 @@ public class MessageController {
     }
     
     @PostMapping("/{id}/read")
-    public Result<Void> markAsRead(@PathVariable Long id, Authentication authentication) {
+    public Result<?> markAsRead(@PathVariable Long id, Authentication authentication) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             messageService.markAsRead(userId, id);
@@ -51,7 +51,7 @@ public class MessageController {
     }
     
     @PostMapping("/read-all")
-    public Result<Void> markAllAsRead(Authentication authentication) {
+    public Result<?> markAllAsRead(Authentication authentication) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             messageService.markAllAsRead(userId);
@@ -62,7 +62,7 @@ public class MessageController {
     }
     
     @DeleteMapping("/{id}")
-    public Result<Void> deleteMessage(@PathVariable Long id, Authentication authentication) {
+    public Result<?> deleteMessage(@PathVariable Long id, Authentication authentication) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             messageService.deleteMessage(userId, id);

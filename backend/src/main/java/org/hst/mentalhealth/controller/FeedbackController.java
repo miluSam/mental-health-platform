@@ -44,7 +44,7 @@ public class FeedbackController {
     }
     
     @DeleteMapping("/{id}")
-    public Result<Void> deleteFeedback(Authentication authentication, @PathVariable Long id) {
+    public Result<?> deleteFeedback(Authentication authentication, @PathVariable Long id) {
         try {
             Long userId = Long.parseLong(authentication.getName());
             feedbackService.deleteFeedback(userId, id);
