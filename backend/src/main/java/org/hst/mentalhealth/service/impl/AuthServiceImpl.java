@@ -39,13 +39,46 @@ public class AuthServiceImpl implements AuthService {
     
     @Override
     public LoginResponse login(LoginRequest request) {
-        // 查询用户
+        User user = null;
+        
+        // 先尝试用 username 查询
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(User::getUsername, request.getUsername())
                    .eq(User::getUserType, request.getUserType())
                    .eq(User::getStatus, User.UserStatus.ACTIVE);
         
-        User user = userMapper.selectOne(queryWrapper);
+        user = userMapper.selectOne(queryWrapper);
+        
+        // 如果是学生且用 username 找不到，尝试用学号查找
+        if (user == null && "STUDENT".equals(request.getUserType())) {
+            LambdaQueryWrapper<Student> studentQuery = new LambdaQueryWrapper<>();
+            studentQuery.eq(Student::getStudentNo, request.getUsername());
+            Student student = studentMapper.selectOne(studentQuery);
+            
+            if (student != null) {
+                LambdaQueryWrapper<User> userByIdQuery = new LambdaQueryWrapper<>();
+                userByIdQuery.eq(User::getId, student.getUserId())
+                            .eq(User::getUserType, request.getUserType())
+                            .eq(User::getStatus, User.UserStatus.ACTIVE);
+                user = userMapper.selectOne(userByIdQuery);
+            }
+        }
+        
+        // 如果是教师且用 username 找不到，尝试用工号查找
+        if (user == null && "TEACHER".equals(request.getUserType())) {
+            LambdaQueryWrapper<Teacher> teacherQuery = new LambdaQueryWrapper<>();
+            teacherQuery.eq(Teacher::getTeacherNo, request.getUsername());
+            Teacher teacher = teacherMapper.selectOne(teacherQuery);
+            
+            if (teacher != null) {
+                LambdaQueryWrapper<User> userByIdQuery = new LambdaQueryWrapper<>();
+                userByIdQuery.eq(User::getId, teacher.getUserId())
+                            .eq(User::getUserType, request.getUserType())
+                            .eq(User::getStatus, User.UserStatus.ACTIVE);
+                user = userMapper.selectOne(userByIdQuery);
+            }
+        }
+        
         if (user == null) {
             throw new RuntimeException("用户不存在或已被禁用");
         }
