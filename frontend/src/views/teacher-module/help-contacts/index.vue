@@ -107,11 +107,13 @@ async function handleDelete(row: Api.HelpContact.HelpContactVO) {
   } catch {}
 }
 
-async function handleToggle(row: Api.HelpContact.HelpContactVO) {
-  const newStatus = !row.isEnabled;
+async function handleToggle(row: Api.HelpContact.HelpContactVO, newStatus: boolean) {
   const { error } = await toggleHelpContactEnabled(row.id, newStatus);
-  if (!error) {
-    row.isEnabled = newStatus;
+  if (error) {
+    // 如果失败，恢复原状态
+    row.isEnabled = !newStatus;
+    ElMessage.error('操作失败');
+  } else {
     ElMessage.success(newStatus ? '已启用' : '已禁用');
   }
 }
@@ -153,7 +155,7 @@ onMounted(() => {
         <ElTableColumn prop="sortOrder" label="排序" width="80" align="center" />
         <ElTableColumn prop="isEnabled" label="状态" width="100" align="center">
           <template #default="{ row }">
-            <ElSwitch v-model="row.isEnabled" @change="handleToggle(row)" />
+            <ElSwitch v-model="row.isEnabled" @change="(val: boolean) => handleToggle(row, val)" />
           </template>
         </ElTableColumn>
         <ElTableColumn label="操作" width="150" fixed="right">

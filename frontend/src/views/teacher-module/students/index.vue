@@ -40,13 +40,28 @@ const riskLevelMap: Record<string, { label: string; type: any }> = {
   HIGH: { label: '高风险', type: 'danger' }
 };
 
-const grades = ['2024级', '2023级', '2022级', '2021级'];
-const classes = ['1班', '2班', '3班', '4班', '5班'];
+// 动态获取的年级和班级选项
+const grades = ref<string[]>([]);
+const classes = ref<string[]>([]);
 const riskLevels = [
   { label: '低风险', value: 'LOW' },
   { label: '中风险', value: 'MEDIUM' },
   { label: '高风险', value: 'HIGH' }
 ];
+
+// 从学生数据中提取年级和班级选项
+function extractFilterOptions() {
+  const gradeSet = new Set<string>();
+  const classSet = new Set<string>();
+  
+  students.value.forEach(s => {
+    if (s.grade) gradeSet.add(s.grade);
+    if (s.className) classSet.add(s.className);
+  });
+  
+  grades.value = Array.from(gradeSet).sort().reverse();
+  classes.value = Array.from(classSet).sort();
+}
 
 async function loadStudents() {
   loading.value = true;
@@ -62,6 +77,10 @@ async function loadStudents() {
     if (!error && data) {
       students.value = data.records || [];
       total.value = data.total || 0;
+      // 首次加载时提取筛选选项
+      if (grades.value.length === 0) {
+        extractFilterOptions();
+      }
     }
   } finally {
     loading.value = false;
@@ -187,22 +206,22 @@ onMounted(() => {
     </div>
     
     <ElCard class="mt-4">
-      <ElForm :model="searchForm" inline>
+      <ElForm :model="searchForm" inline class="search-form">
         <ElFormItem label="关键词">
-          <ElInput v-model="searchForm.keyword" placeholder="学号/姓名/手机号" clearable />
+          <ElInput v-model="searchForm.keyword" placeholder="学号/姓名/手机号" clearable style="width: 180px" />
         </ElFormItem>
         <ElFormItem label="年级">
-          <ElSelect v-model="searchForm.grade" placeholder="请选择" clearable>
+          <ElSelect v-model="searchForm.grade" placeholder="全部年级" clearable style="width: 140px">
             <ElOption v-for="grade in grades" :key="grade" :label="grade" :value="grade" />
           </ElSelect>
         </ElFormItem>
         <ElFormItem label="班级">
-          <ElSelect v-model="searchForm.className" placeholder="请选择" clearable>
+          <ElSelect v-model="searchForm.className" placeholder="全部班级" clearable style="width: 140px">
             <ElOption v-for="cls in classes" :key="cls" :label="cls" :value="cls" />
           </ElSelect>
         </ElFormItem>
         <ElFormItem label="风险等级">
-          <ElSelect v-model="searchForm.riskLevel" placeholder="请选择" clearable>
+          <ElSelect v-model="searchForm.riskLevel" placeholder="全部等级" clearable style="width: 120px">
             <ElOption v-for="level in riskLevels" :key="level.value" :label="level.label" :value="level.value" />
           </ElSelect>
         </ElFormItem>
