@@ -2,7 +2,6 @@ package org.hst.mentalhealth.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -19,10 +18,14 @@ public class AssessmentAnswer {
     
     private Long questionId;
     
-    private String answerContent;
+    @TableField("answer_content")
+    private String answer;
     
-    private BigDecimal score;
+    private Integer score;
     
     @TableField(fill = FieldFill.INSERT)
-    private LocalDateTime answerTime;
+    private LocalDateTime createdTime;
+    
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updatedTime;
 }

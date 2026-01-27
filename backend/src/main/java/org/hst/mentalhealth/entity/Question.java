@@ -20,6 +20,8 @@ public class Question {
     
     private Integer questionNo;
     
+    private Integer orderNum;
+    
     private String content;
     
     private QuestionType questionType;
@@ -37,5 +39,10 @@ public class Question {
     
     public enum QuestionType {
         SINGLE_CHOICE, MULTIPLE_CHOICE, SCALE, TEXT
+    }
+    
+    // 兼容方法
+    public Integer getOrderNum() {
+        return orderNum != null ? orderNum : questionNo;
     }
 }

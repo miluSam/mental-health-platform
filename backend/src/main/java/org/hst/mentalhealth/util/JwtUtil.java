@@ -150,6 +150,19 @@ public class JwtUtil {
     }
     
     /**
+     * 验证token（不需要用户名）
+     */
+    public Boolean validateToken(String token) {
+        try {
+            getAllClaimsFromToken(token);
+            return !isTokenExpired(token);
+        } catch (Exception e) {
+            log.warn("Token验证失败: {}", e.getMessage());
+            return false;
+        }
+    }
+    
+    /**
      * 验证token
      */
     public Boolean validateToken(String token, String username) {

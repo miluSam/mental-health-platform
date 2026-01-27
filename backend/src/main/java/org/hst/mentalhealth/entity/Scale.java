@@ -22,11 +22,11 @@ public class Scale {
     
     private String description;
     
-    private String instruction;
+    private String instructions;
     
     private String applicablePopulation;
     
-    private Integer estimatedTime;
+    private Integer estimatedMinutes;
     
     private Integer totalQuestions;
     
@@ -34,11 +34,15 @@ public class Scale {
     
     private String interpretationGuide;
     
-    private String riskThresholds;
+    private String resultExplanation;
+    
+    private String riskThreshold;
     
     private Boolean isActive;
     
     private Boolean isPublic;
+    
+    private Boolean isRecommended;
     
     private Long createdBy;
     

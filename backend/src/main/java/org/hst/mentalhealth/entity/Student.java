@@ -18,6 +18,8 @@ public class Student {
     
     private String studentNo;
     
+    private String gender;
+    
     private String grade;
     
     private String major;
@@ -29,6 +31,8 @@ public class Student {
     private String emergencyContact;
     
     private String emergencyPhone;
+    
+    private String emergencyRelation;
     
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdTime;

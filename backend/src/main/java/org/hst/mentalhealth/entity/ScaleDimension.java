@@ -25,7 +25,11 @@ public class ScaleDimension {
     
     private BigDecimal weight;
     
-    private Integer sortOrder;
+    private Integer minScore;
+    
+    private Integer maxScore;
+    
+    private Integer orderNum;
     
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdTime;

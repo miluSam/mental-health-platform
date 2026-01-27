@@ -1,0 +1,143 @@
+package org.hst.mentalhealth.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.hst.mentalhealth.common.PageResult;
+import org.hst.mentalhealth.dto.UserQueryRequest;
+import org.hst.mentalhealth.dto.UserVO;
+import org.hst.mentalhealth.entity.Student;
+import org.hst.mentalhealth.entity.Teacher;
+import org.hst.mentalhealth.entity.User;
+import org.hst.mentalhealth.mapper.StudentMapper;
+import org.hst.mentalhealth.mapper.TeacherMapper;
+import org.hst.mentalhealth.mapper.UserMapper;
+import org.hst.mentalhealth.service.AdminUserService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * 管理员用户管理服务实现
+ */
+@Service
+@RequiredArgsConstructor
+public class AdminUserServiceImpl implements AdminUserService {
+    
+    private final UserMapper userMapper;
+    private final StudentMapper studentMapper;
+    private final TeacherMapper teacherMapper;
+    private final PasswordEncoder passwordEncoder;
+    
+    private static final String DEFAULT_PASSWORD = "123456";
+    
+    @Override
+    public PageResult<UserVO> getUserList(UserQueryRequest request) {
+        Page<User> page = new Page<>(request.getPage(), request.getSize());
+        
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        if (request.getUserType() != null) {
+            wrapper.eq(User::getUserType, request.getUserType());
+        }
+        if (request.getStatus() != null) {
+            wrapper.eq(User::getStatus, request.getStatus());
+        }
+        if (StringUtils.hasText(request.getKeyword())) {
+            wrapper.and(w -> w.like(User::getUsername, request.getKeyword())
+                    .or().like(User::getRealName, request.getKeyword())
+                    .or().like(User::getPhone, request.getKeyword()));
+        }
+        wrapper.orderByDesc(User::getCreatedTime);
+        
+        Page<User> userPage = userMapper.selectPage(page, wrapper);
+        List<UserVO> voList = userPage.getRecords().stream()
+                .map(this::convertToVO)
+                .collect(Collectors.toList());
+        
+        return PageResult.of(userPage, voList);
+    }
+    
+    @Override
+    public UserVO getUserDetail(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        return convertToVO(user);
+    }
+    
+    @Override
+    public void resetPassword(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        user.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
+        userMapper.updateById(user);
+    }
+    
+    @Override
+    public void updateUserStatus(Long userId, User.UserStatus status) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        user.setStatus(status);
+        userMapper.updateById(user);
+    }
+    
+    @Override
+    public List<UserVO> exportUsers(UserQueryRequest request) {
+        request.setPage(1);
+        request.setSize(Integer.MAX_VALUE);
+        return getUserList(request).getRecords();
+    }
+    
+    @Override
+    public Long countUsers(User.UserType userType) {
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        if (userType != null) {
+            wrapper.eq(User::getUserType, userType);
+        }
+        return userMapper.selectCount(wrapper);
+    }
+    
+    private UserVO convertToVO(User user) {
+        UserVO vo = new UserVO();
+        vo.setId(user.getId());
+        vo.setUsername(user.getUsername());
+        vo.setRealName(user.getRealName());
+        vo.setUserType(user.getUserType());
+        vo.setEmail(user.getEmail());
+        vo.setPhone(user.getPhone());
+        vo.setStatus(user.getStatus());
+        vo.setLastLoginTime(user.getLastLoginTime());
+        vo.setCreatedTime(user.getCreatedTime());
+        
+        if (user.getUserType() == User.UserType.STUDENT) {
+            Student student = studentMapper.selectOne(
+                    new LambdaQueryWrapper<Student>().eq(Student::getUserId, user.getId()));
+            if (student != null) {
+                vo.setStudentNo(student.getStudentNo());
+                vo.setGrade(student.getGrade());
+                vo.setMajor(student.getMajor());
+                vo.setCollege(student.getCollege());
+                vo.setClassName(student.getClassName());
+            }
+        } else if (user.getUserType() == User.UserType.TEACHER) {
+            Teacher teacher = teacherMapper.selectOne(
+                    new LambdaQueryWrapper<Teacher>().eq(Teacher::getUserId, user.getId()));
+            if (teacher != null) {
+                vo.setTeacherNo(teacher.getTeacherNo());
+                vo.setTitle(teacher.getTitle());
+                vo.setDepartment(teacher.getDepartment());
+                vo.setIsCounselor(teacher.getIsCounselor());
+            }
+        }
+        
+        return vo;
+    }
+}
