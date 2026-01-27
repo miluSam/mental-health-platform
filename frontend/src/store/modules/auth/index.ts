@@ -9,7 +9,7 @@ import { SetupStoreId } from '@/enum';
 import { $t } from '@/locales';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
-import { clearAuthStorage, getToken } from './shared';
+import { clearAuthStorage, getToken, getUserInfo } from './shared';
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const route = useRoute();
@@ -21,22 +21,26 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   const token = ref(getToken());
 
-  const userInfo: Api.Auth.UserInfo = reactive({
-    id: 0,
-    userId: 0,
-    username: '',
-    userName: '',
-    realName: '',
-    userType: 'STUDENT',
-    email: '',
-    phone: '',
-    permissions: [],
-    roles: [],
-    buttons: [],
-    lastLoginTime: '',
-    studentInfo: undefined,
-    teacherInfo: undefined
-  });
+  // 从 localStorage 恢复用户信息
+  const savedUserInfo = getUserInfo();
+  const userInfo: Api.Auth.UserInfo = reactive(
+    savedUserInfo || {
+      id: 0,
+      userId: 0,
+      username: '',
+      userName: '',
+      realName: '',
+      userType: 'STUDENT',
+      email: '',
+      phone: '',
+      permissions: [],
+      roles: [],
+      buttons: [],
+      lastLoginTime: '',
+      studentInfo: undefined,
+      teacherInfo: undefined
+    }
+  );
 
   /** is super role in static route */
   const isStaticSuper = computed(() => {
@@ -163,6 +167,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       buttons: [] // 初始化按钮权限
     };
 
+    // 保存用户信息到 localStorage
+    localStg.set('userInfo', userInfoWithRoles);
+
     Object.assign(userInfo, userInfoWithRoles);
     token.value = loginResponse.token;
 
@@ -210,12 +217,15 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   async function initUserInfo() {
     const hasToken = getToken();
+    const savedUserInfo = getUserInfo();
 
-    if (hasToken) {
-      // 如果有token但没有用户信息，说明需要重新登录
-      if (!userInfo.id) {
-        resetStore();
-      }
+    if (hasToken && savedUserInfo) {
+      // 如果有 token 和用户信息，恢复登录状态
+      Object.assign(userInfo, savedUserInfo);
+      token.value = hasToken;
+    } else if (hasToken && !savedUserInfo) {
+      // 如果有 token 但没有用户信息，清除登录状态
+      resetStore();
     }
   }
 

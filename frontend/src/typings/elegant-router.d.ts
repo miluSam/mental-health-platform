@@ -34,65 +34,27 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
-    "about": "/about";
-    "alova": "/alova";
-    "alova_request": "/alova/request";
-    "alova_scenes": "/alova/scenes";
-    "alova_user": "/alova/user";
-    "appointments": "/appointments";
-    "assessments": "/assessments";
-    "focus-students": "/focus-students";
-    "function": "/function";
-    "function_hide-child": "/function/hide-child";
-    "function_hide-child_one": "/function/hide-child/one";
-    "function_hide-child_three": "/function/hide-child/three";
-    "function_hide-child_two": "/function/hide-child/two";
-    "function_multi-tab": "/function/multi-tab";
-    "function_request": "/function/request";
-    "function_super-page": "/function/super-page";
-    "function_tab": "/function/tab";
-    "function_toggle-auth": "/function/toggle-auth";
-    "group-stats": "/group-stats";
+    "admin-module": "/admin-module";
+    "admin-module_assessments": "/admin-module/assessments";
+    "admin-module_data": "/admin-module/data";
+    "admin-module_scales": "/admin-module/scales";
+    "admin-module_system": "/admin-module/system";
+    "admin-module_user": "/admin-module/user";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
-    "manage": "/manage";
-    "manage_menu": "/manage/menu";
-    "manage_role": "/manage/role";
-    "manage_user": "/manage/user";
-    "manage_user-detail": "/manage/user-detail/:id";
-    "multi-menu": "/multi-menu";
-    "multi-menu_first": "/multi-menu/first";
-    "multi-menu_first_child": "/multi-menu/first/child";
-    "multi-menu_second": "/multi-menu/second";
-    "multi-menu_second_child": "/multi-menu/second/child";
-    "multi-menu_second_child_home": "/multi-menu/second/child/home";
-    "plugin": "/plugin";
-    "plugin_barcode": "/plugin/barcode";
-    "plugin_charts": "/plugin/charts";
-    "plugin_charts_antv": "/plugin/charts/antv";
-    "plugin_charts_echarts": "/plugin/charts/echarts";
-    "plugin_charts_vchart": "/plugin/charts/vchart";
-    "plugin_copy": "/plugin/copy";
-    "plugin_editor": "/plugin/editor";
-    "plugin_editor_markdown": "/plugin/editor/markdown";
-    "plugin_editor_quill": "/plugin/editor/quill";
-    "plugin_excel": "/plugin/excel";
-    "plugin_gantt": "/plugin/gantt";
-    "plugin_gantt_dhtmlx": "/plugin/gantt/dhtmlx";
-    "plugin_gantt_vtable": "/plugin/gantt/vtable";
-    "plugin_icon": "/plugin/icon";
-    "plugin_map": "/plugin/map";
-    "plugin_pdf": "/plugin/pdf";
-    "plugin_pinyin": "/plugin/pinyin";
-    "plugin_print": "/plugin/print";
-    "plugin_swiper": "/plugin/swiper";
-    "plugin_tables": "/plugin/tables";
-    "plugin_tables_vtable": "/plugin/tables/vtable";
-    "plugin_typeit": "/plugin/typeit";
-    "plugin_video": "/plugin/video";
-    "reports": "/reports";
-    "students": "/students";
+    "public-module": "/public-module";
+    "public-module_health-zone": "/public-module/health-zone";
+    "public-module_messages": "/public-module/messages";
+    "public-module_scales": "/public-module/scales";
+    "student-module": "/student-module";
+    "student-module_appointments": "/student-module/appointments";
+    "student-module_assessments": "/student-module/assessments";
+    "student-module_reports": "/student-module/reports";
+    "teacher-module": "/teacher-module";
+    "teacher-module_focus-students": "/teacher-module/focus-students";
+    "teacher-module_group-stats": "/teacher-module/group-stats";
+    "teacher-module_students": "/teacher-module/students";
     "user-center": "/user-center";
   };
 
@@ -142,21 +104,13 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
-    | "about"
-    | "alova"
-    | "appointments"
-    | "assessments"
-    | "focus-students"
-    | "function"
-    | "group-stats"
+    | "admin-module"
     | "home"
     | "iframe-page"
     | "login"
-    | "manage"
-    | "multi-menu"
-    | "plugin"
-    | "reports"
-    | "students"
+    | "public-module"
+    | "student-module"
+    | "teacher-module"
     | "user-center"
   >;
 
@@ -181,50 +135,21 @@ declare module "@elegant-router/types" {
     | "500"
     | "iframe-page"
     | "login"
-    | "about"
-    | "alova_request"
-    | "alova_scenes"
-    | "alova_user"
-    | "appointments"
-    | "assessments"
-    | "focus-students"
-    | "function_hide-child_one"
-    | "function_hide-child_three"
-    | "function_hide-child_two"
-    | "function_multi-tab"
-    | "function_request"
-    | "function_super-page"
-    | "function_tab"
-    | "function_toggle-auth"
-    | "group-stats"
+    | "admin-module_assessments"
+    | "admin-module_data"
+    | "admin-module_scales"
+    | "admin-module_system"
+    | "admin-module_user"
     | "home"
-    | "manage_menu"
-    | "manage_role"
-    | "manage_user-detail"
-    | "manage_user"
-    | "multi-menu_first_child"
-    | "multi-menu_second_child_home"
-    | "plugin_barcode"
-    | "plugin_charts_antv"
-    | "plugin_charts_echarts"
-    | "plugin_charts_vchart"
-    | "plugin_copy"
-    | "plugin_editor_markdown"
-    | "plugin_editor_quill"
-    | "plugin_excel"
-    | "plugin_gantt_dhtmlx"
-    | "plugin_gantt_vtable"
-    | "plugin_icon"
-    | "plugin_map"
-    | "plugin_pdf"
-    | "plugin_pinyin"
-    | "plugin_print"
-    | "plugin_swiper"
-    | "plugin_tables_vtable"
-    | "plugin_typeit"
-    | "plugin_video"
-    | "reports"
-    | "students"
+    | "public-module_health-zone"
+    | "public-module_messages"
+    | "public-module_scales"
+    | "student-module_appointments"
+    | "student-module_assessments"
+    | "student-module_reports"
+    | "teacher-module_focus-students"
+    | "teacher-module_group-stats"
+    | "teacher-module_students"
     | "user-center"
   >;
 
