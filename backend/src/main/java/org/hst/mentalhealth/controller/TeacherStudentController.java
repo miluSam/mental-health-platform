@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.common.PageResult;
 import org.hst.mentalhealth.common.Result;
 import org.hst.mentalhealth.dto.*;
+import org.hst.mentalhealth.service.MessageService;
 import org.hst.mentalhealth.service.TeacherStudentService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,7 @@ import java.util.List;
 public class TeacherStudentController {
     
     private final TeacherStudentService teacherStudentService;
+    private final MessageService messageService;
     
     /**
      * 获取学生列表
@@ -169,6 +171,25 @@ public class TeacherStudentController {
             teacherStudentService.updateInterventionStatus(teacherId, focusId, status);
             return Result.success("更新成功");
         } catch (Exception e) {
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    /**
+     * 向学生发送消息
+     */
+    @PostMapping("/{studentId}/message")
+    public Result<String> sendMessageToStudent(
+            Authentication authentication,
+            @PathVariable Long studentId,
+            @RequestBody SendMessageRequest request) {
+        try {
+            Long teacherId = Long.parseLong(authentication.getName());
+            messageService.sendInterventionGuidance(teacherId, studentId, request.getTitle(), request.getContent());
+            log.info("教师 {} 向学生 {} 发送消息: {}", teacherId, studentId, request.getTitle());
+            return Result.success("发送成功");
+        } catch (Exception e) {
+            log.error("发送消息失败", e);
             return Result.error(500, e.getMessage(), null);
         }
     }

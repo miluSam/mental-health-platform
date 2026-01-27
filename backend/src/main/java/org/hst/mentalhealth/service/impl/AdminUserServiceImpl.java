@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.hst.mentalhealth.common.PageResult;
+import org.hst.mentalhealth.dto.CreateUserRequest;
 import org.hst.mentalhealth.dto.UserQueryRequest;
 import org.hst.mentalhealth.dto.UserVO;
 import org.hst.mentalhealth.entity.Student;
@@ -15,6 +16,7 @@ import org.hst.mentalhealth.mapper.UserMapper;
 import org.hst.mentalhealth.service.AdminUserService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
@@ -66,6 +68,51 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (user == null) {
             throw new RuntimeException("用户不存在");
         }
+        return convertToVO(user);
+    }
+    
+    @Override
+    @Transactional
+    public UserVO createUser(CreateUserRequest request) {
+        // 检查用户名是否已存在
+        LambdaQueryWrapper<User> checkWrapper = new LambdaQueryWrapper<>();
+        checkWrapper.eq(User::getUsername, request.getUsername());
+        if (userMapper.selectCount(checkWrapper) > 0) {
+            throw new RuntimeException("用户名已存在");
+        }
+        
+        // 创建用户
+        User user = new User();
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(
+            StringUtils.hasText(request.getPassword()) ? request.getPassword() : DEFAULT_PASSWORD));
+        user.setRealName(request.getRealName());
+        user.setUserType(User.UserType.valueOf(request.getUserType()));
+        user.setPhone(request.getPhone());
+        user.setEmail(request.getEmail());
+        user.setStatus(User.UserStatus.ACTIVE);
+        userMapper.insert(user);
+        
+        // 根据用户类型创建关联信息
+        if ("STUDENT".equals(request.getUserType())) {
+            Student student = new Student();
+            student.setUserId(user.getId());
+            student.setStudentNo(request.getStudentNo());
+            student.setGrade(request.getGrade());
+            student.setCollege(request.getCollege());
+            student.setMajor(request.getMajor());
+            student.setClassName(request.getClassName());
+            studentMapper.insert(student);
+        } else if ("TEACHER".equals(request.getUserType())) {
+            Teacher teacher = new Teacher();
+            teacher.setUserId(user.getId());
+            teacher.setTeacherNo(request.getTeacherNo());
+            teacher.setTitle(request.getTitle());
+            teacher.setDepartment(request.getDepartment());
+            teacher.setIsCounselor(request.getIsCounselor() != null ? request.getIsCounselor() : false);
+            teacherMapper.insert(teacher);
+        }
+        
         return convertToVO(user);
     }
     

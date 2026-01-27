@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.common.PageResult;
 import org.hst.mentalhealth.common.Result;
+import org.hst.mentalhealth.dto.CreateUserRequest;
 import org.hst.mentalhealth.dto.UserQueryRequest;
 import org.hst.mentalhealth.dto.UserVO;
 import org.hst.mentalhealth.entity.User;
@@ -60,6 +61,20 @@ public class AdminUserController {
             return Result.success(user);
         } catch (Exception e) {
             log.error("获取用户详情失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    /**
+     * 创建用户
+     */
+    @PostMapping
+    public Result<UserVO> createUser(@RequestBody CreateUserRequest request) {
+        try {
+            UserVO user = adminUserService.createUser(request);
+            return Result.success(user);
+        } catch (Exception e) {
+            log.error("创建用户失败: {}", e.getMessage());
             return Result.error(500, e.getMessage(), null);
         }
     }

@@ -264,6 +264,51 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
         
         stats.setRiskDistribution(riskDistribution);
         
+        // 统计各年级风险分布
+        java.util.List<AssessmentStatsVO.GradeStatsVO> gradeStatsList = new java.util.ArrayList<>();
+        java.util.List<Student> allStudents = studentMapper.selectList(null);
+        java.util.Map<String, java.util.List<Long>> gradeUserIds = new java.util.HashMap<>();
+        
+        // 按年级分组学生
+        for (Student student : allStudents) {
+            String grade = student.getGrade();
+            if (grade != null && !grade.isEmpty()) {
+                gradeUserIds.computeIfAbsent(grade, k -> new java.util.ArrayList<>()).add(student.getUserId());
+            }
+        }
+        
+        // 统计每个年级的风险分布
+        for (java.util.Map.Entry<String, java.util.List<Long>> entry : gradeUserIds.entrySet()) {
+            String grade = entry.getKey();
+            java.util.List<Long> userIds = entry.getValue();
+            
+            AssessmentStatsVO.GradeStatsVO gradeStats = new AssessmentStatsVO.GradeStatsVO();
+            gradeStats.setGrade(grade);
+            gradeStats.setTotalStudents((long) userIds.size());
+            
+            java.util.Map<String, Long> gradeRiskDist = new java.util.HashMap<>();
+            gradeRiskDist.put("LOW", 0L);
+            gradeRiskDist.put("MEDIUM", 0L);
+            gradeRiskDist.put("HIGH", 0L);
+            
+            if (!userIds.isEmpty()) {
+                // 统计该年级各风险等级人数
+                for (Assessment.RiskLevel level : Assessment.RiskLevel.values()) {
+                    LambdaQueryWrapper<Assessment> gradeWrapper = new LambdaQueryWrapper<>();
+                    gradeWrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED)
+                               .eq(Assessment::getRiskLevel, level)
+                               .in(Assessment::getUserId, userIds);
+                    Long count = assessmentMapper.selectCount(gradeWrapper);
+                    gradeRiskDist.put(level.name(), count);
+                }
+            }
+            
+            gradeStats.setRiskDistribution(gradeRiskDist);
+            gradeStatsList.add(gradeStats);
+        }
+        
+        stats.setGradeStats(gradeStatsList);
+        
         return stats;
     }
     

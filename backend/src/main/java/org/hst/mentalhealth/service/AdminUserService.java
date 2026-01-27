@@ -1,6 +1,7 @@
 package org.hst.mentalhealth.service;
 
 import org.hst.mentalhealth.common.PageResult;
+import org.hst.mentalhealth.dto.CreateUserRequest;
 import org.hst.mentalhealth.dto.UserQueryRequest;
 import org.hst.mentalhealth.dto.UserVO;
 import org.hst.mentalhealth.entity.User;
@@ -21,6 +22,11 @@ public interface AdminUserService {
      * 获取用户详情
      */
     UserVO getUserDetail(Long userId);
+    
+    /**
+     * 创建用户
+     */
+    UserVO createUser(CreateUserRequest request);
     
     /**
      * 重置用户密码
