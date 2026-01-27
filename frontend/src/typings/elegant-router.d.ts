@@ -37,6 +37,8 @@ declare module "@elegant-router/types" {
     "admin-module": "/admin-module";
     "admin-module_assessments": "/admin-module/assessments";
     "admin-module_data": "/admin-module/data";
+    "admin-module_feedback": "/admin-module/feedback";
+    "admin-module_resources": "/admin-module/resources";
     "admin-module_scales": "/admin-module/scales";
     "admin-module_system": "/admin-module/system";
     "admin-module_user": "/admin-module/user";
@@ -52,8 +54,11 @@ declare module "@elegant-router/types" {
     "student-module_assessments": "/student-module/assessments";
     "student-module_reports": "/student-module/reports";
     "teacher-module": "/teacher-module";
+    "teacher-module_consultations": "/teacher-module/consultations";
     "teacher-module_focus-students": "/teacher-module/focus-students";
     "teacher-module_group-stats": "/teacher-module/group-stats";
+    "teacher-module_resources": "/teacher-module/resources";
+    "teacher-module_scales": "/teacher-module/scales";
     "teacher-module_students": "/teacher-module/students";
     "user-center": "/user-center";
   };
@@ -137,6 +142,8 @@ declare module "@elegant-router/types" {
     | "login"
     | "admin-module_assessments"
     | "admin-module_data"
+    | "admin-module_feedback"
+    | "admin-module_resources"
     | "admin-module_scales"
     | "admin-module_system"
     | "admin-module_user"
@@ -147,8 +154,11 @@ declare module "@elegant-router/types" {
     | "student-module_appointments"
     | "student-module_assessments"
     | "student-module_reports"
+    | "teacher-module_consultations"
     | "teacher-module_focus-students"
     | "teacher-module_group-stats"
+    | "teacher-module_resources"
+    | "teacher-module_scales"
     | "teacher-module_students"
     | "user-center"
   >;

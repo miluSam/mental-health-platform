@@ -55,7 +55,17 @@ export const request = createFlatRequest(
       // 登出错误码
       const logoutCodes = [401, 10002, 10003];
       if (logoutCodes.includes(responseCode)) {
+        // 401 表示未认证，需要重新登录
+        if (responseCode === 401) {
+          window.$message?.error('登录已过期，请重新登录');
+        }
         handleLogout();
+        return null;
+      }
+      
+      // 403 表示权限不足
+      if (responseCode === 403) {
+        window.$message?.error('权限不足，无法访问该资源');
         return null;
       }
 

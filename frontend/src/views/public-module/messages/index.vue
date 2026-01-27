@@ -1,60 +1,31 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
+import { fetchMessages, markMessageAsRead, markAllMessagesAsRead, deleteMessage } from '@/service/api';
 
 defineOptions({ name: 'Messages' });
 
+const loading = ref(false);
 const activeTab = ref('all');
 
-const messages = ref([
-  {
-    id: 1,
-    type: 'assessment',
-    title: '测评提醒',
-    content: '您有一项新的心理测评任务待完成：SCL-90症状自评量表',
-    time: '2024-01-25 10:30',
-    isRead: false
-  },
-  {
-    id: 2,
-    type: 'report',
-    title: '报告生成通知',
-    content: '您的SDS抑郁自评量表测评报告已生成，请及时查看',
-    time: '2024-01-24 15:20',
-    isRead: false
-  },
-  {
-    id: 3,
-    type: 'appointment',
-    title: '预约确认',
-    content: '您的心理咨询预约已确认，时间：2024-01-26 14:00-15:00',
-    time: '2024-01-23 09:15',
-    isRead: true
-  },
-  {
-    id: 4,
-    type: 'intervention',
-    title: '教师指导',
-    content: '张老师给您发送了一条干预指导消息',
-    time: '2024-01-22 16:45',
-    isRead: true
-  },
-  {
-    id: 5,
-    type: 'activity',
-    title: '活动通知',
-    content: '心理健康讲座：如何应对考试焦虑，时间：2024-01-28 19:00',
-    time: '2024-01-20 10:00',
-    isRead: true
-  }
-]);
+interface Message {
+  id: number;
+  type: string;
+  title: string;
+  content: string;
+  time: string;
+  isRead: boolean;
+}
+
+const messages = ref<Message[]>([]);
 
 const typeMap: Record<string, { label: string; icon: string; color: string }> = {
   assessment: { label: '测评提醒', icon: 'i-carbon-document', color: '#409eff' },
   report: { label: '报告通知', icon: 'i-carbon-chart-bar', color: '#67c23a' },
   appointment: { label: '预约消息', icon: 'i-carbon-calendar', color: '#e6a23c' },
   intervention: { label: '教师指导', icon: 'i-carbon-user-speaker', color: '#f56c6c' },
-  activity: { label: '活动通知', icon: 'i-carbon-events', color: '#909399' }
+  activity: { label: '活动通知', icon: 'i-carbon-events', color: '#909399' },
+  system: { label: '系统通知', icon: 'i-carbon-information', color: '#909399' }
 };
 
 const filteredMessages = computed(() => {
@@ -71,32 +42,59 @@ const unreadCount = computed(() => {
   return messages.value.filter(m => !m.isRead).length;
 });
 
-function handleMarkRead(msg: any) {
-  msg.isRead = true;
-  ElMessage.success('已标记为已读');
-}
-
-function handleMarkAllRead() {
-  messages.value.forEach(m => m.isRead = true);
-  ElMessage.success('全部标记为已读');
-}
-
-function handleDelete(msg: any) {
-  const index = messages.value.findIndex(m => m.id === msg.id);
-  if (index > -1) {
-    messages.value.splice(index, 1);
-    ElMessage.success('删除成功');
+async function loadMessages() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchMessages();
+    if (!error && data) {
+      messages.value = data;
+    }
+  } finally {
+    loading.value = false;
   }
 }
 
-function handleViewDetail(msg: any) {
-  msg.isRead = true;
+async function handleMarkRead(msg: Message) {
+  const { error } = await markMessageAsRead(msg.id);
+  if (!error) {
+    msg.isRead = true;
+    ElMessage.success('已标记为已读');
+  }
+}
+
+async function handleMarkAllRead() {
+  const { error } = await markAllMessagesAsRead();
+  if (!error) {
+    messages.value.forEach(m => m.isRead = true);
+    ElMessage.success('全部标记为已读');
+  }
+}
+
+async function handleDelete(msg: Message) {
+  const { error } = await deleteMessage(msg.id);
+  if (!error) {
+    const index = messages.value.findIndex(m => m.id === msg.id);
+    if (index > -1) {
+      messages.value.splice(index, 1);
+      ElMessage.success('删除成功');
+    }
+  }
+}
+
+function handleViewDetail(msg: Message) {
+  if (!msg.isRead) {
+    handleMarkRead(msg);
+  }
   ElMessage.info(`查看详情：${msg.title}`);
 }
+
+onMounted(() => {
+  loadMessages();
+});
 </script>
 
 <template>
-  <div class="page-container">
+  <div class="page-container" v-loading="loading">
     <div class="page-header">
       <h2 class="page-title">消息通知</h2>
       <p class="page-desc">查看系统通知、测评提醒和教师指导消息</p>
@@ -132,8 +130,8 @@ function handleViewDetail(msg: any) {
           class="message-item"
           :class="{ unread: !msg.isRead }"
         >
-          <div class="message-icon" :style="{ background: typeMap[msg.type].color }">
-            <i :class="typeMap[msg.type].icon" />
+          <div class="message-icon" :style="{ background: typeMap[msg.type]?.color || '#909399' }">
+            <i :class="typeMap[msg.type]?.icon || 'i-carbon-information'" />
           </div>
           <div class="message-content">
             <div class="message-header">
@@ -167,92 +165,19 @@ function handleViewDetail(msg: any) {
 </template>
 
 <style scoped>
-.page-container {
-  padding: 20px;
-}
-
-.page-header {
-  margin-bottom: 20px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.page-desc {
-  color: #666;
-  font-size: 14px;
-}
-
-.messages-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.message-item {
-  display: flex;
-  gap: 16px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  transition: all 0.3s;
-}
-
-.message-item:hover {
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-}
-
-.message-item.unread {
-  background: #f0f9ff;
-  border-color: #409eff;
-}
-
-.message-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.message-content {
-  flex: 1;
-}
-
-.message-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.message-title {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.message-time {
-  font-size: 13px;
-  color: #999;
-}
-
-.message-text {
-  font-size: 14px;
-  color: #666;
-  line-height: 1.6;
-  margin-bottom: 12px;
-}
-
-.message-actions {
-  display: flex;
-  gap: 16px;
-}
+.page-container { padding: 20px; }
+.page-header { margin-bottom: 20px; }
+.page-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+.page-desc { color: #666; font-size: 14px; }
+.messages-list { display: flex; flex-direction: column; gap: 12px; }
+.message-item { display: flex; gap: 16px; padding: 16px; background: #fff; border: 1px solid #eee; border-radius: 8px; transition: all 0.3s; }
+.message-item:hover { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); }
+.message-item.unread { background: #f0f9ff; border-color: #409eff; }
+.message-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; flex-shrink: 0; }
+.message-content { flex: 1; }
+.message-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.message-title { font-size: 16px; font-weight: 600; }
+.message-time { font-size: 13px; color: #999; }
+.message-text { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 12px; }
+.message-actions { display: flex; gap: 16px; }
 </style>

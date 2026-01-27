@@ -20,6 +20,14 @@ declare namespace Api {
       records: T[];
     }
 
+    /** 分页结果 */
+    interface PageResult<T = any> {
+      records: T[];
+      total: number;
+      page: number;
+      size: number;
+    }
+
     /** common search params of table */
     type CommonSearchParams = Pick<Common.PaginatingCommonParams, 'current' | 'size'>;
 

@@ -174,13 +174,18 @@ const local: App.I18n.Schema = {
     'teacher-module': '教师端',
     'teacher-module_students': '学生管理',
     'teacher-module_focus-students': '重点关注',
+    'teacher-module_consultations': '咨询管理',
     'teacher-module_group-stats': '数据统计',
+    'teacher-module_resources': '资源管理',
+    'teacher-module_scales': '量表管理',
     'admin-module': '管理员端',
     'admin-module_user': '用户管理',
     'admin-module_scales': '量表管理',
     'admin-module_assessments': '测评管理',
     'admin-module_system': '系统设置',
-    'admin-module_data': '数据管理'
+    'admin-module_data': '数据管理',
+    'admin-module_resources': '资源管理',
+    'admin-module_feedback': '反馈管理'
   },
   page: {
     'function_multi-tab': '多标签页',

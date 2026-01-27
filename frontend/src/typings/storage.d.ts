@@ -40,5 +40,8 @@ declare namespace StorageType {
 
     /** The last login user id */
     lastLoginUserId: string;
+    
+    /** The user info */
+    userInfo: Api.Auth.UserInfo;
   }
 }

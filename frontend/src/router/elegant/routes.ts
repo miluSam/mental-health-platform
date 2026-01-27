@@ -45,7 +45,10 @@ export const generatedRoutes: GeneratedRoute[] = [
     component: 'layout.base',
     meta: {
       title: 'admin-module',
-      i18nKey: 'route.admin-module'
+      i18nKey: 'route.admin-module',
+      icon: 'mdi:shield-account',
+      order: 4,
+      roles: ['ADMIN']
     },
     children: [
       {
@@ -54,7 +57,10 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.admin-module_assessments',
         meta: {
           title: 'admin-module_assessments',
-          i18nKey: 'route.admin-module_assessments'
+          i18nKey: 'route.admin-module_assessments',
+          icon: 'mdi:chart-box',
+          order: 5,
+          roles: ['ADMIN']
         }
       },
       {
@@ -63,7 +69,34 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.admin-module_data',
         meta: {
           title: 'admin-module_data',
-          i18nKey: 'route.admin-module_data'
+          i18nKey: 'route.admin-module_data',
+          icon: 'mdi:database',
+          order: 7,
+          roles: ['ADMIN']
+        }
+      },
+      {
+        name: 'admin-module_feedback',
+        path: '/admin-module/feedback',
+        component: 'view.admin-module_feedback',
+        meta: {
+          title: 'admin-module_feedback',
+          i18nKey: 'route.admin-module_feedback',
+          icon: 'mdi:message-reply-text',
+          order: 8,
+          roles: ['ADMIN']
+        }
+      },
+      {
+        name: 'admin-module_resources',
+        path: '/admin-module/resources',
+        component: 'view.admin-module_resources',
+        meta: {
+          title: 'admin-module_resources',
+          i18nKey: 'route.admin-module_resources',
+          icon: 'mdi:file-document-multiple',
+          order: 3,
+          roles: ['ADMIN']
         }
       },
       {
@@ -72,7 +105,10 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.admin-module_scales',
         meta: {
           title: 'admin-module_scales',
-          i18nKey: 'route.admin-module_scales'
+          i18nKey: 'route.admin-module_scales',
+          icon: 'mdi:clipboard-list',
+          order: 4,
+          roles: ['ADMIN']
         }
       },
       {
@@ -81,7 +117,10 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.admin-module_system',
         meta: {
           title: 'admin-module_system',
-          i18nKey: 'route.admin-module_system'
+          i18nKey: 'route.admin-module_system',
+          icon: 'mdi:cog',
+          order: 6,
+          roles: ['ADMIN']
         }
       },
       {
@@ -90,7 +129,10 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.admin-module_user',
         meta: {
           title: 'admin-module_user',
-          i18nKey: 'route.admin-module_user'
+          i18nKey: 'route.admin-module_user',
+          icon: 'mdi:account-multiple',
+          order: 1,
+          roles: ['ADMIN']
         }
       }
     ]
@@ -137,7 +179,9 @@ export const generatedRoutes: GeneratedRoute[] = [
     component: 'layout.base',
     meta: {
       title: 'public-module',
-      i18nKey: 'route.public-module'
+      i18nKey: 'route.public-module',
+      icon: 'mdi:apps',
+      order: 1
     },
     children: [
       {
@@ -146,7 +190,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.public-module_health-zone',
         meta: {
           title: 'public-module_health-zone',
-          i18nKey: 'route.public-module_health-zone'
+          i18nKey: 'route.public-module_health-zone',
+          icon: 'mdi:heart-pulse'
         }
       },
       {
@@ -155,7 +200,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.public-module_messages',
         meta: {
           title: 'public-module_messages',
-          i18nKey: 'route.public-module_messages'
+          i18nKey: 'route.public-module_messages',
+          icon: 'mdi:bell-outline'
         }
       },
       {
@@ -164,7 +210,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.public-module_scales',
         meta: {
           title: 'public-module_scales',
-          i18nKey: 'route.public-module_scales'
+          i18nKey: 'route.public-module_scales',
+          icon: 'mdi:clipboard-list-outline'
         }
       }
     ]
@@ -175,7 +222,10 @@ export const generatedRoutes: GeneratedRoute[] = [
     component: 'layout.base',
     meta: {
       title: 'student-module',
-      i18nKey: 'route.student-module'
+      i18nKey: 'route.student-module',
+      icon: 'mdi:account-school',
+      order: 2,
+      roles: ['ADMIN', 'STUDENT']
     },
     children: [
       {
@@ -184,7 +234,9 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.student-module_appointments',
         meta: {
           title: 'student-module_appointments',
-          i18nKey: 'route.student-module_appointments'
+          i18nKey: 'route.student-module_appointments',
+          icon: 'mdi:calendar-clock',
+          roles: ['ADMIN', 'STUDENT']
         }
       },
       {
@@ -193,7 +245,9 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.student-module_assessments',
         meta: {
           title: 'student-module_assessments',
-          i18nKey: 'route.student-module_assessments'
+          i18nKey: 'route.student-module_assessments',
+          icon: 'mdi:clipboard-text',
+          roles: ['ADMIN', 'STUDENT']
         }
       },
       {
@@ -202,7 +256,9 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.student-module_reports',
         meta: {
           title: 'student-module_reports',
-          i18nKey: 'route.student-module_reports'
+          i18nKey: 'route.student-module_reports',
+          icon: 'mdi:file-document',
+          roles: ['ADMIN', 'STUDENT']
         }
       }
     ]
@@ -213,16 +269,33 @@ export const generatedRoutes: GeneratedRoute[] = [
     component: 'layout.base',
     meta: {
       title: 'teacher-module',
-      i18nKey: 'route.teacher-module'
+      i18nKey: 'route.teacher-module',
+      icon: 'mdi:account-tie',
+      order: 3,
+      roles: ['ADMIN', 'TEACHER']
     },
     children: [
+      {
+        name: 'teacher-module_consultations',
+        path: '/teacher-module/consultations',
+        component: 'view.teacher-module_consultations',
+        meta: {
+          title: 'teacher-module_consultations',
+          i18nKey: 'route.teacher-module_consultations',
+          icon: 'mdi:chat-processing',
+          order: 3,
+          roles: ['ADMIN', 'TEACHER']
+        }
+      },
       {
         name: 'teacher-module_focus-students',
         path: '/teacher-module/focus-students',
         component: 'view.teacher-module_focus-students',
         meta: {
           title: 'teacher-module_focus-students',
-          i18nKey: 'route.teacher-module_focus-students'
+          i18nKey: 'route.teacher-module_focus-students',
+          icon: 'mdi:account-alert',
+          roles: ['ADMIN', 'TEACHER']
         }
       },
       {
@@ -231,7 +304,33 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.teacher-module_group-stats',
         meta: {
           title: 'teacher-module_group-stats',
-          i18nKey: 'route.teacher-module_group-stats'
+          i18nKey: 'route.teacher-module_group-stats',
+          icon: 'mdi:chart-bar',
+          roles: ['ADMIN', 'TEACHER']
+        }
+      },
+      {
+        name: 'teacher-module_resources',
+        path: '/teacher-module/resources',
+        component: 'view.teacher-module_resources',
+        meta: {
+          title: 'teacher-module_resources',
+          i18nKey: 'route.teacher-module_resources',
+          icon: 'mdi:file-document-multiple',
+          order: 5,
+          roles: ['ADMIN', 'TEACHER']
+        }
+      },
+      {
+        name: 'teacher-module_scales',
+        path: '/teacher-module/scales',
+        component: 'view.teacher-module_scales',
+        meta: {
+          title: 'teacher-module_scales',
+          i18nKey: 'route.teacher-module_scales',
+          icon: 'mdi:clipboard-list',
+          order: 6,
+          roles: ['ADMIN', 'TEACHER']
         }
       },
       {
@@ -240,7 +339,9 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.teacher-module_students',
         meta: {
           title: 'teacher-module_students',
-          i18nKey: 'route.teacher-module_students'
+          i18nKey: 'route.teacher-module_students',
+          icon: 'mdi:account-multiple',
+          roles: ['ADMIN', 'TEACHER']
         }
       }
     ]

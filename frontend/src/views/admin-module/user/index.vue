@@ -1,106 +1,112 @@
 <script setup lang="tsx">
 import { ref } from 'vue';
-import { ElButton, ElPopconfirm, ElTag } from 'element-plus';
-import { enableStatusRecord, userGenderRecord } from '@/constants/business';
-import { fetchGetUserList } from '@/service/api';
-import { defaultTransform, useTableOperate, useUIPaginatedTable } from '@/hooks/common/table';
+import { ElButton, ElMessage, ElMessageBox, ElPopconfirm, ElTag } from 'element-plus';
+import { fetchUserList, resetUserPassword, enableUser, disableUser, exportUsers } from '@/service/api';
+import { useTableOperate, useUIPaginatedTable, defaultTransform } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import UserOperateDrawer from './modules/user-operate-drawer.vue';
 import UserSearch from './modules/user-search.vue';
 
-defineOptions({ name: 'UserManage' });
+defineOptions({ name: 'AdminUserManage' });
 
 const searchParams = ref(getInitSearchParams());
 
-function getInitSearchParams(): Api.SystemManage.UserSearchParams {
+function getInitSearchParams(): Api.Admin.UserSearchParams {
   return {
-    current: 1,
-    size: 30,
+    page: 1,
+    size: 10,
     status: undefined,
-    userName: undefined,
-    userGender: undefined,
-    nickName: undefined,
-    userPhone: undefined,
-    userEmail: undefined
+    userType: undefined,
+    keyword: undefined
   };
 }
 
+const userTypeMap: Record<string, { label: string; type: 'primary' | 'success' | 'warning' }> = {
+  STUDENT: { label: '学生', type: 'primary' },
+  TEACHER: { label: '教师', type: 'success' },
+  ADMIN: { label: '管理员', type: 'warning' }
+};
+
+const statusMap: Record<string, { label: string; type: 'success' | 'info' | 'danger' }> = {
+  ACTIVE: { label: '正常', type: 'success' },
+  INACTIVE: { label: '未激活', type: 'info' },
+  LOCKED: { label: '已禁用', type: 'danger' }
+};
+
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination } = useUIPaginatedTable({
   paginationProps: {
-    currentPage: searchParams.value.current,
+    currentPage: searchParams.value.page,
     pageSize: searchParams.value.size
   },
-  api: () => fetchGetUserList(searchParams.value),
+  api: () => fetchUserList(searchParams.value),
   transform: response => {
     return defaultTransform(response);
   },
   onPaginationParamsChange: params => {
-    searchParams.value.current = params.currentPage;
+    searchParams.value.page = params.currentPage;
     searchParams.value.size = params.pageSize;
   },
   columns: () => [
     { prop: 'selection', type: 'selection', width: 48 },
-    { prop: 'index', type: 'index', label: $t('common.index'), width: 64 },
-    { prop: 'userName', label: $t('page.manage.user.userName'), minWidth: 100 },
+    { prop: 'index', type: 'index', label: '序号', width: 64 },
+    { prop: 'username', label: '用户名', minWidth: 100 },
+    { prop: 'realName', label: '真实姓名', minWidth: 100 },
     {
-      prop: 'userGender',
-      label: $t('page.manage.user.userGender'),
+      prop: 'userType',
+      label: '用户类型',
       width: 100,
       formatter: row => {
-        if (row.userGender === undefined) {
-          return '';
-        }
-
-        const tagMap: Record<Api.SystemManage.UserGender, UI.ThemeColor> = {
-          1: 'primary',
-          2: 'danger'
-        };
-
-        const label = $t(userGenderRecord[row.userGender]);
-
-        return <ElTag type={tagMap[row.userGender]}>{label}</ElTag>;
+        const info = userTypeMap[row.userType];
+        return info ? <ElTag type={info.type}>{info.label}</ElTag> : row.userType;
       }
     },
-    { prop: 'nickName', label: $t('page.manage.user.nickName'), minWidth: 100 },
-    { prop: 'userPhone', label: $t('page.manage.user.userPhone'), width: 120 },
-    { prop: 'userEmail', label: $t('page.manage.user.userEmail'), minWidth: 200 },
+    { prop: 'phone', label: '手机号', width: 120 },
+    { prop: 'email', label: '邮箱', minWidth: 180 },
     {
       prop: 'status',
-      label: $t('page.manage.user.userStatus'),
+      label: '状态',
+      width: 100,
       align: 'center',
       formatter: row => {
-        if (row.status === undefined) {
-          return '';
-        }
-
-        const tagMap: Record<Api.Common.EnableStatus, UI.ThemeColor> = {
-          1: 'success',
-          2: 'warning'
-        };
-
-        const label = $t(enableStatusRecord[row.status]);
-
-        return <ElTag type={tagMap[row.status]}>{label}</ElTag>;
+        const info = statusMap[row.status];
+        return info ? <ElTag type={info.type}>{info.label}</ElTag> : row.status;
       }
+    },
+    {
+      prop: 'createdTime',
+      label: '注册时间',
+      width: 160,
+      formatter: row => row.createdTime?.substring(0, 16)
     },
     {
       prop: 'operate',
-      label: $t('common.operate'),
+      label: '操作',
+      width: 220,
       align: 'center',
+      fixed: 'right',
       formatter: row => (
-        <div class="flex-center">
-          <ElButton type="primary" plain size="small" onClick={() => edit(row.id)}>
-            {$t('common.edit')}
+        <div class="flex-center gap-8px">
+          <ElButton type="primary" link size="small" onClick={() => handleResetPassword(row.id)}>
+            重置密码
           </ElButton>
-          <ElPopconfirm title={$t('common.confirmDelete')} onConfirm={() => handleDelete(row.id)}>
-            {{
-              reference: () => (
-                <ElButton type="danger" plain size="small">
-                  {$t('common.delete')}
-                </ElButton>
-              )
-            }}
-          </ElPopconfirm>
+          {row.status === 'ACTIVE' ? (
+            <ElPopconfirm title="确定禁用该用户吗？" onConfirm={() => handleDisable(row.id)}>
+              {{
+                reference: () => (
+                  <ElButton type="danger" link size="small">
+                    禁用
+                  </ElButton>
+                )
+              }}
+            </ElPopconfirm>
+          ) : (
+            <ElButton type="success" link size="small" onClick={() => handleEnable(row.id)}>
+              启用
+            </ElButton>
+          )}
+          <ElButton type="info" link size="small" onClick={() => edit(row.id)}>
+            详情
+          </ElButton>
         </div>
       )
     }
@@ -111,28 +117,62 @@ const {
   drawerVisible,
   operateType,
   editingData,
-  handleAdd,
   handleEdit,
-  checkedRowKeys,
-  onBatchDeleted,
-  onDeleted
-  // closeDrawer
+  checkedRowKeys
 } = useTableOperate(data, 'id', getData);
 
-async function handleBatchDelete() {
-  // eslint-disable-next-line no-console
-  console.log(checkedRowKeys.value);
-  // request
-
-  onBatchDeleted();
+async function handleResetPassword(userId: number) {
+  try {
+    await ElMessageBox.confirm('确定要重置该用户的密码吗？重置后密码为：123456', '提示', {
+      type: 'warning'
+    });
+    const { error } = await resetUserPassword(userId);
+    if (!error) {
+      ElMessage.success('密码重置成功');
+    }
+  } catch {
+    // 用户取消
+  }
 }
 
-function handleDelete(id: number) {
-  // eslint-disable-next-line no-console
-  console.log(id);
-  // request
+async function handleEnable(userId: number) {
+  const { error } = await enableUser(userId);
+  if (!error) {
+    ElMessage.success('用户已启用');
+    getData();
+  }
+}
 
-  onDeleted();
+async function handleDisable(userId: number) {
+  const { error } = await disableUser(userId);
+  if (!error) {
+    ElMessage.success('用户已禁用');
+    getData();
+  }
+}
+
+async function handleExport() {
+  const { data: users, error } = await exportUsers(searchParams.value);
+  if (!error && users) {
+    // 简单的CSV导出
+    const headers = ['用户名', '真实姓名', '用户类型', '手机号', '邮箱', '状态', '注册时间'];
+    const rows = users.map(u => [
+      u.username,
+      u.realName,
+      userTypeMap[u.userType]?.label || u.userType,
+      u.phone || '',
+      u.email || '',
+      statusMap[u.status]?.label || u.status,
+      u.createdTime || ''
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `用户数据_${new Date().toLocaleDateString()}.csv`;
+    link.click();
+    ElMessage.success('导出成功');
+  }
 }
 
 function resetSearchParams() {
@@ -150,15 +190,23 @@ function edit(id: number) {
     <ElCard class="card-wrapper sm:flex-1-hidden" body-class="ht50">
       <template #header>
         <div class="flex items-center justify-between">
-          <p>{{ $t('page.manage.user.title') }}</p>
-          <TableHeaderOperation
-            v-model:columns="columnChecks"
-            :disabled-delete="checkedRowKeys.length === 0"
-            :loading="loading"
-            @add="handleAdd"
-            @delete="handleBatchDelete"
-            @refresh="getData"
-          />
+          <p>用户管理</p>
+          <div class="flex gap-8px">
+            <ElButton type="success" @click="handleExport">
+              <template #icon>
+                <icon-mdi-download />
+              </template>
+              导出数据
+            </ElButton>
+            <TableHeaderOperation
+              v-model:columns="columnChecks"
+              :disabled-delete="checkedRowKeys.length === 0"
+              :loading="loading"
+              :show-add="false"
+              :show-delete="false"
+              @refresh="getData"
+            />
+          </div>
         </div>
       </template>
       <div class="h-[calc(100%-50px)]">

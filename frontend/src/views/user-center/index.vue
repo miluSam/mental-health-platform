@@ -1,88 +1,132 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
 import { ElMessage } from 'element-plus';
+import {
+  fetchUserProfile,
+  updateUserProfile,
+  changePassword,
+  fetchAssessmentHistory,
+  fetchInterventionRecords
+} from '@/service/api/user';
 
 defineOptions({ name: 'UserCenter' });
 
 const authStore = useAuthStore();
 
 const activeTab = ref('info');
+const loading = ref(false);
 
-const userForm = ref({
-  realName: authStore.userInfo.realName || '',
-  email: authStore.userInfo.email || '',
-  phone: authStore.userInfo.phone || '',
+const userForm = ref<Api.User.UserProfileRequest>({
+  realName: '',
+  email: '',
+  phone: '',
   gender: '',
   major: '',
   grade: '',
-  studentId: '',
+  studentNo: '',
+  college: '',
+  className: '',
   emergencyContact: '',
   emergencyPhone: '',
-  emergencyRelation: ''
+  emergencyRelation: '',
+  teacherNo: '',
+  title: '',
+  department: '',
+  specialization: '',
+  consultationAreas: ''
 });
 
-const passwordForm = ref({
+const passwordForm = ref<Api.User.ChangePasswordRequest>({
   oldPassword: '',
   newPassword: '',
   confirmPassword: ''
 });
 
 // 测评历史数据
-const assessmentHistory = ref([
-  {
-    id: 1,
-    date: '2024-01-15 10:45',
-    scaleName: 'SCL-90 症状自评量表',
-    score: 85,
-    riskLevel: '低风险',
-    status: 'completed'
-  },
-  {
-    id: 2,
-    date: '2024-01-10 09:30',
-    scaleName: 'SDS 抑郁自评量表',
-    score: 72,
-    riskLevel: '中风险',
-    status: 'completed'
-  },
-  {
-    id: 3,
-    date: '2024-01-05 14:20',
-    scaleName: 'SAS 焦虑自评量表',
-    score: 68,
-    riskLevel: '低风险',
-    status: 'completed'
-  }
-]);
+const assessmentHistory = ref<Api.User.AssessmentHistory[]>([]);
 
 // 干预记录数据
-const interventionRecords = ref([
-  {
-    id: 1,
-    date: '2024-01-12 14:00',
-    type: '心理咨询',
-    counselor: '张老师',
-    duration: '60分钟',
-    topic: '情绪管理',
-    status: 'completed'
-  },
-  {
-    id: 2,
-    date: '2024-01-08 10:30',
-    type: '团体辅导',
-    counselor: '李老师',
-    duration: '90分钟',
-    topic: '人际关系',
-    status: 'completed'
-  }
-]);
+const interventionRecords = ref<Api.User.InterventionRecord[]>([]);
 
-function handleUpdateInfo() {
-  ElMessage.success('个人信息更新成功');
+// 加载用户信息
+async function loadUserProfile() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchUserProfile();
+    if (!error && data) {
+      userForm.value.realName = data.realName || '';
+      userForm.value.email = data.email || '';
+      userForm.value.phone = data.phone || '';
+      userForm.value.gender = data.gender || '';
+
+      if (data.studentInfo) {
+        userForm.value.studentNo = data.studentInfo.studentNo || '';
+        userForm.value.grade = data.studentInfo.grade || '';
+        userForm.value.major = data.studentInfo.major || '';
+        userForm.value.college = data.studentInfo.college || '';
+        userForm.value.className = data.studentInfo.className || '';
+        userForm.value.emergencyContact = data.studentInfo.emergencyContact || '';
+        userForm.value.emergencyPhone = data.studentInfo.emergencyPhone || '';
+        userForm.value.emergencyRelation = data.studentInfo.emergencyRelation || '';
+      }
+
+      if (data.teacherInfo) {
+        userForm.value.teacherNo = data.teacherInfo.teacherNo || '';
+        userForm.value.title = data.teacherInfo.title || '';
+        userForm.value.department = data.teacherInfo.department || '';
+        userForm.value.specialization = data.teacherInfo.specialization || '';
+        userForm.value.consultationAreas = data.teacherInfo.consultationAreas || '';
+      }
+    }
+  } catch (error) {
+    console.error('加载用户信息失败:', error);
+  } finally {
+    loading.value = false;
+  }
 }
 
-function handleChangePassword() {
+// 加载测评历史
+async function loadAssessmentHistory() {
+  try {
+    const { data, error } = await fetchAssessmentHistory();
+    if (!error && data) {
+      assessmentHistory.value = data;
+    }
+  } catch (error) {
+    console.error('加载测评历史失败:', error);
+  }
+}
+
+// 加载干预记录
+async function loadInterventionRecords() {
+  try {
+    const { data, error } = await fetchInterventionRecords();
+    if (!error && data) {
+      interventionRecords.value = data;
+    }
+  } catch (error) {
+    console.error('加载干预记录失败:', error);
+  }
+}
+
+// 更新个人信息
+async function handleUpdateInfo() {
+  loading.value = true;
+  try {
+    const { error } = await updateUserProfile(userForm.value);
+    if (!error) {
+      ElMessage.success('个人信息更新成功');
+    }
+  } catch (error) {
+    console.error('更新个人信息失败:', error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 修改密码
+async function handleChangePassword() {
   if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
     ElMessage.error('两次输入的密码不一致');
     return;
@@ -91,17 +135,31 @@ function handleChangePassword() {
     ElMessage.error('密码长度不能少于6位');
     return;
   }
-  ElMessage.success('密码修改成功');
-  passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' };
+
+  loading.value = true;
+  try {
+    const { error } = await changePassword(passwordForm.value);
+    if (!error) {
+      ElMessage.success('密码修改成功');
+      passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' };
+    }
+  } catch (error) {
+    console.error('修改密码失败:', error);
+  } finally {
+    loading.value = false;
+  }
 }
 
-function getRiskLevelType(level: string) {
-  const typeMap: Record<string, any> = {
-    '低风险': 'success',
-    '中风险': 'warning',
-    '高风险': 'danger'
+function getRiskLevelType(level?: string) {
+  const typeMap: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
+    LOW: 'success',
+    MEDIUM: 'warning',
+    HIGH: 'danger',
+    低风险: 'success',
+    中风险: 'warning',
+    高风险: 'danger'
   };
-  return typeMap[level] || 'info';
+  return typeMap[level || ''] || 'info';
 }
 
 function viewReport(id: number) {
@@ -111,6 +169,18 @@ function viewReport(id: number) {
 function viewRecord(id: number) {
   ElMessage.info(`查看记录 #${id}`);
 }
+
+// Tab切换时加载数据
+function handleTabChange(tabName: string | number) {
+  if (tabName === 'archive') {
+    loadAssessmentHistory();
+    loadInterventionRecords();
+  }
+}
+
+onMounted(() => {
+  loadUserProfile();
+});
 </script>
 
 <template>
@@ -120,16 +190,21 @@ function viewRecord(id: number) {
         <div class="card-header">
           <span class="text-lg font-semibold">个人中心</span>
           <ElTag type="primary">
-            {{ authStore.userInfo.userType === 'STUDENT' ? '学生' : authStore.userInfo.userType === 'TEACHER' ? '教师' :
-            '管理员' }}
+            {{
+              authStore.userInfo.userType === 'STUDENT'
+                ? '学生'
+                : authStore.userInfo.userType === 'TEACHER'
+                  ? '教师'
+                  : '管理员'
+            }}
           </ElTag>
         </div>
       </template>
 
-      <ElTabs v-model="activeTab" class="user-tabs">
+      <ElTabs v-model="activeTab" class="user-tabs" @tab-change="handleTabChange">
         <!-- 个人信息 -->
         <ElTabPane label="个人信息" name="info">
-          <ElForm :model="userForm" label-width="120px" class="user-form">
+          <ElForm v-loading="loading" :model="userForm" label-width="120px" class="user-form">
             <div class="form-section">
               <div class="section-title">基本信息</div>
               <ElRow :gutter="20">
@@ -141,41 +216,99 @@ function viewRecord(id: number) {
                 <ElCol :span="12">
                   <ElFormItem label="性别">
                     <ElRadioGroup v-model="userForm.gender">
-                      <ElRadio label="male">男</ElRadio>
-                      <ElRadio label="female">女</ElRadio>
+                      <ElRadio value="male">男</ElRadio>
+                      <ElRadio value="female">女</ElRadio>
                     </ElRadioGroup>
                   </ElFormItem>
                 </ElCol>
               </ElRow>
 
-              <ElRow :gutter="20">
-                <ElCol :span="12">
-                  <ElFormItem label="学号/工号">
-                    <ElInput v-model="userForm.studentId" placeholder="请输入学号或工号" />
-                  </ElFormItem>
-                </ElCol>
-                <ElCol :span="12">
-                  <ElFormItem label="专业">
-                    <ElInput v-model="userForm.major" placeholder="请输入专业" />
-                  </ElFormItem>
-                </ElCol>
-              </ElRow>
+              <!-- 学生特有字段 -->
+              <template v-if="authStore.userInfo.userType === 'STUDENT'">
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="学号">
+                      <ElInput v-model="userForm.studentNo" placeholder="请输入学号" disabled />
+                    </ElFormItem>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElFormItem label="专业">
+                      <ElInput v-model="userForm.major" placeholder="请输入专业" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
 
-              <ElRow :gutter="20">
-                <ElCol :span="12">
-                  <ElFormItem label="年级">
-                    <ElSelect v-model="userForm.grade" placeholder="请选择年级" class="w-full">
-                      <ElOption label="大一" value="1" />
-                      <ElOption label="大二" value="2" />
-                      <ElOption label="大三" value="3" />
-                      <ElOption label="大四" value="4" />
-                      <ElOption label="研一" value="5" />
-                      <ElOption label="研二" value="6" />
-                      <ElOption label="研三" value="7" />
-                    </ElSelect>
-                  </ElFormItem>
-                </ElCol>
-              </ElRow>
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="年级">
+                      <ElSelect v-model="userForm.grade" placeholder="请选择年级" class="w-full">
+                        <ElOption label="大一" value="大一" />
+                        <ElOption label="大二" value="大二" />
+                        <ElOption label="大三" value="大三" />
+                        <ElOption label="大四" value="大四" />
+                        <ElOption label="研一" value="研一" />
+                        <ElOption label="研二" value="研二" />
+                        <ElOption label="研三" value="研三" />
+                      </ElSelect>
+                    </ElFormItem>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElFormItem label="学院">
+                      <ElInput v-model="userForm.college" placeholder="请输入学院" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="班级">
+                      <ElInput v-model="userForm.className" placeholder="请输入班级" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+              </template>
+
+              <!-- 教师特有字段 -->
+              <template v-if="authStore.userInfo.userType === 'TEACHER'">
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="工号">
+                      <ElInput v-model="userForm.teacherNo" placeholder="请输入工号" disabled />
+                    </ElFormItem>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElFormItem label="职称">
+                      <ElInput v-model="userForm.title" placeholder="请输入职称" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="所属部门">
+                      <ElInput v-model="userForm.department" placeholder="请输入所属部门" />
+                    </ElFormItem>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElFormItem label="专业方向">
+                      <ElInput v-model="userForm.specialization" placeholder="请输入专业方向" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+
+                <ElRow :gutter="20">
+                  <ElCol :span="24">
+                    <ElFormItem label="咨询擅长领域">
+                      <ElInput
+                        v-model="userForm.consultationAreas"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="请输入咨询擅长领域"
+                      />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+              </template>
             </div>
 
             <div class="form-section">
@@ -194,34 +327,35 @@ function viewRecord(id: number) {
               </ElRow>
             </div>
 
-            <div class="form-section">
-              <div class="section-title">紧急联系人</div>
-              <ElRow :gutter="20">
-                <ElCol :span="12">
-                  <ElFormItem label="联系人姓名">
-                    <ElInput v-model="userForm.emergencyContact" placeholder="请输入紧急联系人姓名" />
-                  </ElFormItem>
-                </ElCol>
-                <ElCol :span="12">
-                  <ElFormItem label="与本人关系">
-                    <ElInput v-model="userForm.emergencyRelation" placeholder="如：父亲、母亲" />
-                  </ElFormItem>
-                </ElCol>
-              </ElRow>
-              <ElRow :gutter="20">
-                <ElCol :span="12">
-                  <ElFormItem label="联系人电话">
-                    <ElInput v-model="userForm.emergencyPhone" placeholder="请输入紧急联系人电话" />
-                  </ElFormItem>
-                </ElCol>
-              </ElRow>
-            </div>
+            <!-- 学生紧急联系人 -->
+            <template v-if="authStore.userInfo.userType === 'STUDENT'">
+              <div class="form-section">
+                <div class="section-title">紧急联系人</div>
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="联系人姓名">
+                      <ElInput v-model="userForm.emergencyContact" placeholder="请输入紧急联系人姓名" />
+                    </ElFormItem>
+                  </ElCol>
+                  <ElCol :span="12">
+                    <ElFormItem label="与本人关系">
+                      <ElInput v-model="userForm.emergencyRelation" placeholder="如：父亲、母亲" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+                <ElRow :gutter="20">
+                  <ElCol :span="12">
+                    <ElFormItem label="联系人电话">
+                      <ElInput v-model="userForm.emergencyPhone" placeholder="请输入紧急联系人电话" />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+              </div>
+            </template>
 
             <ElFormItem>
-              <ElButton type="primary" @click="handleUpdateInfo">
-                保存修改
-              </ElButton>
-              <ElButton>取消</ElButton>
+              <ElButton type="primary" :loading="loading" @click="handleUpdateInfo">保存修改</ElButton>
+              <ElButton @click="loadUserProfile">取消</ElButton>
             </ElFormItem>
           </ElForm>
         </ElTabPane>
@@ -229,24 +363,41 @@ function viewRecord(id: number) {
         <!-- 修改密码 -->
         <ElTabPane label="修改密码" name="password">
           <ElForm :model="passwordForm" label-width="120px" class="user-form" style="max-width: 600px">
-            <ElAlert title="密码安全提示" type="info" description="为了您的账户安全，建议定期修改密码，密码长度6-18位，建议包含字母、数字" :closable="false"
-              class="mb-6" />
+            <ElAlert
+              title="密码安全提示"
+              type="info"
+              description="为了您的账户安全，建议定期修改密码，密码长度6-18位，建议包含字母、数字"
+              :closable="false"
+              class="mb-6"
+            />
 
             <ElFormItem label="当前密码" required>
               <ElInput v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入当前密码" />
             </ElFormItem>
             <ElFormItem label="新密码" required>
-              <ElInput v-model="passwordForm.newPassword" type="password" show-password placeholder="请输入新密码（6-18位）" />
+              <ElInput
+                v-model="passwordForm.newPassword"
+                type="password"
+                show-password
+                placeholder="请输入新密码（6-18位）"
+              />
             </ElFormItem>
             <ElFormItem label="确认新密码" required>
-              <ElInput v-model="passwordForm.confirmPassword" type="password" show-password placeholder="请再次输入新密码" />
+              <ElInput
+                v-model="passwordForm.confirmPassword"
+                type="password"
+                show-password
+                placeholder="请再次输入新密码"
+              />
             </ElFormItem>
 
             <ElFormItem>
-              <ElButton type="primary" @click="handleChangePassword">
-                修改密码
+              <ElButton type="primary" :loading="loading" @click="handleChangePassword">修改密码</ElButton>
+              <ElButton
+                @click="passwordForm = { oldPassword: '', newPassword: '', confirmPassword: '' }"
+              >
+                取消
               </ElButton>
-              <ElButton>取消</ElButton>
             </ElFormItem>
           </ElForm>
         </ElTabPane>
@@ -261,24 +412,47 @@ function viewRecord(id: number) {
                 <ElTag>共 {{ assessmentHistory.length }} 次测评</ElTag>
               </div>
               <ElTable :data="assessmentHistory" stripe>
-                <ElTableColumn prop="date" label="测评时间" width="180" />
-                <ElTableColumn prop="scaleName" label="量表名称" min-width="200" />
-                <ElTableColumn prop="score" label="总分" width="100" align="center" />
-                <ElTableColumn prop="riskLevel" label="风险等级" width="120" align="center">
+                <ElTableColumn prop="completeTime" label="测评时间" width="180">
                   <template #default="{ row }">
-                    <ElTag :type="getRiskLevelType(row.riskLevel)" size="small">
-                      {{ row.riskLevel }}
+                    {{ row.completeTime || row.startTime || '-' }}
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn prop="scaleName" label="量表名称" min-width="200" />
+                <ElTableColumn prop="totalScore" label="总分" width="100" align="center">
+                  <template #default="{ row }">
+                    {{ row.totalScore ?? '-' }}
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn prop="riskLevelText" label="风险等级" width="120" align="center">
+                  <template #default="{ row }">
+                    <ElTag v-if="row.riskLevel" :type="getRiskLevelType(row.riskLevel)" size="small">
+                      {{ row.riskLevelText }}
+                    </ElTag>
+                    <span v-else>-</span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn prop="statusText" label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <ElTag :type="row.status === 'COMPLETED' ? 'success' : 'info'" size="small">
+                      {{ row.statusText }}
                     </ElTag>
                   </template>
                 </ElTableColumn>
                 <ElTableColumn label="操作" width="120" align="center">
                   <template #default="{ row }">
-                    <ElButton type="primary" link @click="viewReport(row.id)">
+                    <ElButton
+                      v-if="row.status === 'COMPLETED'"
+                      type="primary"
+                      link
+                      @click="viewReport(row.id)"
+                    >
                       查看报告
                     </ElButton>
+                    <span v-else>-</span>
                   </template>
                 </ElTableColumn>
               </ElTable>
+              <ElEmpty v-if="assessmentHistory.length === 0" description="暂无测评记录" />
             </div>
 
             <!-- 干预记录 -->
@@ -288,19 +462,22 @@ function viewRecord(id: number) {
                 <ElTag>共 {{ interventionRecords.length }} 次干预</ElTag>
               </div>
               <ElTable :data="interventionRecords" stripe>
-                <ElTableColumn prop="date" label="干预时间" width="180" />
+                <ElTableColumn prop="interventionTime" label="干预时间" width="180" />
                 <ElTableColumn prop="type" label="干预类型" width="120" />
-                <ElTableColumn prop="counselor" label="咨询师" width="120" />
+                <ElTableColumn prop="counselorName" label="咨询师" width="120" />
                 <ElTableColumn prop="topic" label="主题" min-width="150" />
-                <ElTableColumn prop="duration" label="时长" width="100" align="center" />
+                <ElTableColumn prop="duration" label="时长" width="100" align="center">
+                  <template #default="{ row }">
+                    {{ row.duration }}分钟
+                  </template>
+                </ElTableColumn>
                 <ElTableColumn label="操作" width="120" align="center">
                   <template #default="{ row }">
-                    <ElButton type="primary" link @click="viewRecord(row.id)">
-                      查看详情
-                    </ElButton>
+                    <ElButton type="primary" link @click="viewRecord(row.id)">查看详情</ElButton>
                   </template>
                 </ElTableColumn>
               </ElTable>
+              <ElEmpty v-if="interventionRecords.length === 0" description="暂无干预记录" />
             </div>
           </div>
         </ElTabPane>

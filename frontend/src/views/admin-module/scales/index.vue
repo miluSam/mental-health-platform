@@ -1,340 +1,252 @@
-<script setup lang="ts">
-import { ref, computed } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+<script setup lang="tsx">
+import { ref } from 'vue';
+import { ElButton, ElMessage, ElMessageBox, ElPopconfirm, ElTag } from 'element-plus';
+import { fetchScaleList, deleteScale, setScalePublic, setScaleActive } from '@/service/api';
+import { useTableOperate, useUIPaginatedTable, defaultTransform } from '@/hooks/common/table';
+import ScaleDrawer from './modules/scale-drawer.vue';
 
-defineOptions({ name: 'AdminScales' });
+defineOptions({ name: 'AdminScaleManage' });
 
-const activeTab = ref('all');
-const searchText = ref('');
-const dialogVisible = ref(false);
-const dialogType = ref<'add' | 'edit'>('add');
-
-const scaleForm = ref({
-  id: null,
-  name: '',
-  code: '',
-  category: '',
-  description: '',
-  dimensions: [] as any[],
-  scoringRules: '',
-  riskThresholds: {
-    low: 60,
-    medium: 80,
-    high: 100
-  },
-  isPublic: true,
-  status: 'active'
+const searchParams = ref({
+  page: 1,
+  size: 10,
+  category: '' as string,
+  isPublic: '' as boolean | string,
+  isActive: '' as boolean | string,
+  keyword: ''
 });
 
-const scales = ref([
-  {
-    id: 1,
-    name: 'SCL-90症状自评量表',
-    code: 'SCL-90',
-    category: '综合评估',
-    dimensions: ['躯体化', '强迫症状', '人际关系', '抑郁', '焦虑'],
-    questionCount: 90,
-    isPublic: true,
-    status: 'active',
-    usageCount: 456,
-    createTime: '2024-01-01',
-    isCustom: false
-  },
-  {
-    id: 2,
-    name: 'SDS抑郁自评量表',
-    code: 'SDS',
-    category: '抑郁评估',
-    dimensions: ['情感症状', '生理症状', '心理症状'],
-    questionCount: 20,
-    isPublic: true,
-    status: 'active',
-    usageCount: 234,
-    createTime: '2024-01-01',
-    isCustom: false
-  },
-  {
-    id: 3,
-    name: '自定义压力量表',
-    code: 'CUSTOM-001',
-    category: '压力评估',
-    dimensions: ['学业压力', '人际压力', '家庭压力'],
-    questionCount: 30,
-    isPublic: false,
-    status: 'pending',
-    usageCount: 0,
-    createTime: '2024-01-20',
-    isCustom: true
-  }
-]);
-
-const categories = ['综合评估', '抑郁评估', '焦虑评估', '压力评估', '人际关系', '其他'];
-
-const statusMap: Record<string, { label: string; type: any }> = {
-  active: { label: '启用', type: 'success' },
-  inactive: { label: '禁用', type: 'info' },
-  pending: { label: '待审核', type: 'warning' }
+const categoryMap: Record<string, string> = {
+  EMOTION: '情绪类',
+  STRESS: '压力类',
+  INTERPERSONAL: '人际关系',
+  ACADEMIC: '学业类',
+  PERSONALITY: '人格类',
+  OTHER: '其他'
 };
 
-const filteredScales = computed(() => {
-  let result = scales.value;
-  
-  if (activeTab.value !== 'all') {
-    if (activeTab.value === 'custom') {
-      result = result.filter(item => item.isCustom);
-    } else {
-      result = result.filter(item => item.status === activeTab.value);
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination } = useUIPaginatedTable({
+  paginationProps: {
+    currentPage: searchParams.value.page,
+    pageSize: searchParams.value.size
+  },
+  api: () => fetchScaleList(searchParams.value),
+  transform: response => defaultTransform(response),
+  onPaginationParamsChange: params => {
+    searchParams.value.page = params.currentPage;
+    searchParams.value.size = params.pageSize;
+  },
+  columns: () => [
+    { prop: 'index', type: 'index', label: '序号', width: 64 },
+    { prop: 'name', label: '量表名称', minWidth: 180 },
+    { prop: 'code', label: '编码', width: 100 },
+    {
+      prop: 'category',
+      label: '分类',
+      width: 100,
+      formatter: row => categoryMap[row.category] || row.category
+    },
+    { prop: 'totalQuestions', label: '题目数', width: 80, align: 'center' },
+    { prop: 'estimatedTime', label: '时长(分)', width: 80, align: 'center' },
+    {
+      prop: 'isActive',
+      label: '启用',
+      width: 80,
+      align: 'center',
+      formatter: row => (
+        <ElTag type={row.isActive ? 'success' : 'info'}>{row.isActive ? '是' : '否'}</ElTag>
+      )
+    },
+    {
+      prop: 'isPublic',
+      label: '开放',
+      width: 80,
+      align: 'center',
+      formatter: row => (
+        <ElTag type={row.isPublic ? 'success' : 'info'}>{row.isPublic ? '是' : '否'}</ElTag>
+      )
+    },
+    {
+      prop: 'createdTime',
+      label: '创建时间',
+      width: 160,
+      formatter: row => row.createdTime?.substring(0, 16)
+    },
+    {
+      prop: 'operate',
+      label: '操作',
+      width: 260,
+      align: 'center',
+      fixed: 'right',
+      formatter: row => (
+        <div class="flex-center gap-4px">
+          <ElButton type="primary" link size="small" onClick={() => handleEdit(row.id)}>
+            编辑
+          </ElButton>
+          <ElButton
+            type={row.isPublic ? 'warning' : 'success'}
+            link
+            size="small"
+            onClick={() => handleTogglePublic(row.id, !row.isPublic)}
+          >
+            {row.isPublic ? '关闭' : '开放'}
+          </ElButton>
+          <ElButton
+            type={row.isActive ? 'warning' : 'success'}
+            link
+            size="small"
+            onClick={() => handleToggleActive(row.id, !row.isActive)}
+          >
+            {row.isActive ? '禁用' : '启用'}
+          </ElButton>
+          <ElPopconfirm title="确定删除该量表吗？" onConfirm={() => handleDelete(row.id)}>
+            {{
+              reference: () => (
+                <ElButton type="danger" link size="small">
+                  删除
+                </ElButton>
+              )
+            }}
+          </ElPopconfirm>
+        </div>
+      )
     }
-  }
-  
-  if (searchText.value) {
-    result = result.filter(item => 
-      item.name.includes(searchText.value) || 
-      item.code.includes(searchText.value)
-    );
-  }
-  
-  return result;
+  ]
 });
 
+const drawerVisible = ref(false);
+const operateType = ref<'add' | 'edit'>('add');
+const editingId = ref<number | null>(null);
+
 function handleAdd() {
-  dialogType.value = 'add';
-  scaleForm.value = {
-    id: null,
-    name: '',
-    code: '',
+  operateType.value = 'add';
+  editingId.value = null;
+  drawerVisible.value = true;
+}
+
+function handleEdit(id: number) {
+  operateType.value = 'edit';
+  editingId.value = id;
+  drawerVisible.value = true;
+}
+
+async function handleDelete(id: number) {
+  const { error } = await deleteScale(id);
+  if (!error) {
+    ElMessage.success('删除成功');
+    getData();
+  }
+}
+
+async function handleTogglePublic(id: number, isPublic: boolean) {
+  const { error } = await setScalePublic(id, isPublic);
+  if (!error) {
+    ElMessage.success(isPublic ? '已对学生开放' : '已关闭开放');
+    getData();
+  }
+}
+
+async function handleToggleActive(id: number, isActive: boolean) {
+  const { error } = await setScaleActive(id, isActive);
+  if (!error) {
+    ElMessage.success(isActive ? '已启用' : '已禁用');
+    getData();
+  }
+}
+
+function resetSearchParams() {
+  searchParams.value = {
+    page: 1,
+    size: 10,
     category: '',
-    description: '',
-    dimensions: [],
-    scoringRules: '',
-    riskThresholds: { low: 60, medium: 80, high: 100 },
-    isPublic: true,
-    status: 'active'
+    isPublic: '',
+    isActive: '',
+    keyword: ''
   };
-  dialogVisible.value = true;
-}
-
-function handleEdit(row: any) {
-  dialogType.value = 'edit';
-  scaleForm.value = { ...row };
-  dialogVisible.value = true;
-}
-
-function handleSubmit() {
-  ElMessage.success(dialogType.value === 'add' ? '添加成功' : '修改成功');
-  dialogVisible.value = false;
-}
-
-function handleToggleStatus(row: any) {
-  row.status = row.status === 'active' ? 'inactive' : 'active';
-  ElMessage.success(`已${row.status === 'active' ? '启用' : '禁用'}量表`);
-}
-
-function handleTogglePublic(row: any) {
-  row.isPublic = !row.isPublic;
-  ElMessage.success(`已${row.isPublic ? '开放' : '关闭'}学生访问`);
-}
-
-function handleApprove(row: any) {
-  ElMessageBox.confirm('确定要审核通过这个自定义量表吗？', '审核', {
-    confirmButtonText: '通过',
-    cancelButtonText: '取消',
-    type: 'success'
-  }).then(() => {
-    row.status = 'active';
-    ElMessage.success('审核通过');
-  }).catch(() => {});
-}
-
-function handleReject(row: any) {
-  ElMessageBox.prompt('请输入拒绝原因', '审核', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    inputPattern: /.+/,
-    inputErrorMessage: '请输入拒绝原因'
-  }).then(() => {
-    ElMessage.success('已拒绝');
-  }).catch(() => {});
-}
-
-function handleDelete(row: any) {
-  ElMessageBox.confirm('确定要删除这个量表吗？删除后无法恢复！', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    const index = scales.value.findIndex(item => item.id === row.id);
-    if (index > -1) {
-      scales.value.splice(index, 1);
-      ElMessage.success('删除成功');
-    }
-  }).catch(() => {});
 }
 </script>
 
 <template>
-  <div class="page-container">
-    <div class="page-header">
-      <h2 class="page-title">量表管理</h2>
-      <p class="page-desc">管理心理健康测评量表，设置计分规则和风险阈值</p>
-    </div>
-    
-    <ElCard class="mt-4">
+  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+    <!-- 搜索区域 -->
+    <ElCard>
+      <ElForm :model="searchParams" label-width="80px">
+        <ElRow :gutter="20">
+          <ElCol :xs="24" :sm="12" :md="8" :lg="6">
+            <ElFormItem label="关键词">
+              <ElInput v-model="searchParams.keyword" placeholder="量表名称/编码" clearable @keyup.enter="getDataByPage" />
+            </ElFormItem>
+          </ElCol>
+          <ElCol :xs="24" :sm="12" :md="8" :lg="6">
+            <ElFormItem label="分类">
+              <ElSelect v-model="searchParams.category" placeholder="请选择" clearable class="w-full">
+                <ElOption label="全部" value="" />
+                <ElOption label="情绪类" value="EMOTION" />
+                <ElOption label="压力类" value="STRESS" />
+                <ElOption label="人际关系" value="INTERPERSONAL" />
+                <ElOption label="学业类" value="ACADEMIC" />
+                <ElOption label="人格类" value="PERSONALITY" />
+                <ElOption label="其他" value="OTHER" />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+          <ElCol :xs="24" :sm="12" :md="8" :lg="6">
+            <ElFormItem label="状态">
+              <ElSelect v-model="searchParams.isActive" placeholder="请选择" clearable class="w-full">
+                <ElOption label="全部" value="" />
+                <ElOption label="已启用" :value="true" />
+                <ElOption label="已禁用" :value="false" />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+          <ElCol :xs="24" :sm="12" :md="8" :lg="6">
+            <ElFormItem>
+              <ElButton type="primary" @click="getDataByPage">搜索</ElButton>
+              <ElButton @click="resetSearchParams">重置</ElButton>
+            </ElFormItem>
+          </ElCol>
+        </ElRow>
+      </ElForm>
+    </ElCard>
+
+    <!-- 表格区域 -->
+    <ElCard class="card-wrapper sm:flex-1-hidden" body-class="ht50">
       <template #header>
-        <div class="flex justify-between items-center">
-          <ElTabs v-model="activeTab" class="flex-1">
-            <ElTabPane label="全部量表" name="all" />
-            <ElTabPane label="已启用" name="active" />
-            <ElTabPane label="已禁用" name="inactive" />
-            <ElTabPane label="待审核" name="pending" />
-            <ElTabPane label="自定义量表" name="custom" />
-          </ElTabs>
-          <div class="flex gap-2">
-            <ElInput 
-              v-model="searchText" 
-              placeholder="搜索量表" 
-              style="width: 200px"
-              clearable
-            >
-              <template #prefix>
-                <i class="i-carbon-search" />
-              </template>
-            </ElInput>
+        <div class="flex items-center justify-between">
+          <p>量表管理</p>
+          <div class="flex gap-8px">
             <ElButton type="primary" @click="handleAdd">
-              <i class="i-carbon-add mr-1" />
-              添加量表
+              <template #icon><icon-mdi-plus /></template>
+              新增量表
             </ElButton>
+            <TableHeaderOperation v-model:columns="columnChecks" :loading="loading" :show-add="false" :show-delete="false" @refresh="getData" />
           </div>
         </div>
       </template>
-      
-      <ElTable :data="filteredScales" stripe>
-        <ElTableColumn prop="name" label="量表名称" min-width="200" />
-        <ElTableColumn prop="code" label="量表编码" width="120" />
-        <ElTableColumn prop="category" label="类别" width="120" />
-        <ElTableColumn label="维度" min-width="200">
-          <template #default="{ row }">
-            <ElTag v-for="(dim, idx) in row.dimensions" :key="idx" size="small" class="mr-1">
-              {{ dim }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="questionCount" label="题目数" width="80" />
-        <ElTableColumn label="状态" width="100">
-          <template #default="{ row }">
-            <ElTag :type="statusMap[row.status].type">
-              {{ statusMap[row.status].label }}
-            </ElTag>
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="学生可见" width="100">
-          <template #default="{ row }">
-            <ElSwitch 
-              v-model="row.isPublic" 
-              @change="handleTogglePublic(row)"
-            />
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="usageCount" label="使用次数" width="100" />
-        <ElTableColumn label="操作" width="300" fixed="right">
-          <template #default="{ row }">
-            <ElSpace>
-              <ElButton v-if="row.status === 'pending'" type="success" link @click="handleApprove(row)">
-                审核通过
-              </ElButton>
-              <ElButton v-if="row.status === 'pending'" type="warning" link @click="handleReject(row)">
-                拒绝
-              </ElButton>
-              <ElButton type="primary" link @click="handleEdit(row)">
-                编辑
-              </ElButton>
-              <ElButton 
-                :type="row.status === 'active' ? 'warning' : 'success'" 
-                link
-                @click="handleToggleStatus(row)"
-              >
-                {{ row.status === 'active' ? '禁用' : '启用' }}
-              </ElButton>
-              <ElButton type="danger" link @click="handleDelete(row)">
-                删除
-              </ElButton>
-            </ElSpace>
-          </template>
-        </ElTableColumn>
-      </ElTable>
+      <div class="h-[calc(100%-50px)]">
+        <ElTable v-loading="loading" height="100%" border class="sm:h-full" :data="data" row-key="id">
+          <ElTableColumn v-for="col in columns" :key="col.prop" v-bind="col" />
+        </ElTable>
+      </div>
+      <div class="mt-20px flex justify-end">
+        <ElPagination
+          v-if="mobilePagination.total"
+          layout="total,prev,pager,next,sizes"
+          v-bind="mobilePagination"
+          @current-change="mobilePagination['current-change']"
+          @size-change="mobilePagination['size-change']"
+        />
+      </div>
     </ElCard>
-    
-    <!-- 添加/编辑对话框 -->
-    <ElDialog 
-      v-model="dialogVisible" 
-      :title="dialogType === 'add' ? '添加量表' : '编辑量表'" 
-      width="700px"
-    >
-      <ElForm :model="scaleForm" label-width="120px">
-        <ElFormItem label="量表名称" required>
-          <ElInput v-model="scaleForm.name" placeholder="请输入量表名称" />
-        </ElFormItem>
-        <ElFormItem label="量表编码" required>
-          <ElInput v-model="scaleForm.code" placeholder="请输入量表编码" />
-        </ElFormItem>
-        <ElFormItem label="量表类别" required>
-          <ElSelect v-model="scaleForm.category" placeholder="请选择类别" class="w-full">
-            <ElOption v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem label="量表描述">
-          <ElInput 
-            v-model="scaleForm.description" 
-            type="textarea" 
-            :rows="3"
-            placeholder="请输入量表描述"
-          />
-        </ElFormItem>
-        <ElFormItem label="风险阈值">
-          <div class="flex gap-4 items-center w-full">
-            <div class="flex-1">
-              <span class="text-sm text-gray-500">低风险 ≤</span>
-              <ElInputNumber v-model="scaleForm.riskThresholds.low" :min="0" :max="100" class="w-full" />
-            </div>
-            <div class="flex-1">
-              <span class="text-sm text-gray-500">中风险 ≤</span>
-              <ElInputNumber v-model="scaleForm.riskThresholds.medium" :min="0" :max="100" class="w-full" />
-            </div>
-            <div class="flex-1">
-              <span class="text-sm text-gray-500">高风险 ></span>
-              <ElInputNumber v-model="scaleForm.riskThresholds.high" :min="0" :max="100" class="w-full" />
-            </div>
-          </div>
-        </ElFormItem>
-        <ElFormItem label="学生可见">
-          <ElSwitch v-model="scaleForm.isPublic" />
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <ElButton @click="dialogVisible = false">取消</ElButton>
-        <ElButton type="primary" @click="handleSubmit">确定</ElButton>
-      </template>
-    </ElDialog>
+
+    <ScaleDrawer v-model:visible="drawerVisible" :operate-type="operateType" :scale-id="editingId" @submitted="getData" />
   </div>
 </template>
 
-<style scoped>
-.page-container {
-  padding: 20px;
-}
-
-.page-header {
-  margin-bottom: 20px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.page-desc {
-  color: #666;
-  font-size: 14px;
+<style lang="scss" scoped>
+:deep(.el-card) {
+  .ht50 {
+    height: calc(100% - 50px);
+  }
 }
 </style>
