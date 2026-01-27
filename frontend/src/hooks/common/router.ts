@@ -56,7 +56,8 @@ export function useRouterPush(inSetup = true) {
 
   async function toHome() {
     // 根据用户角色跳转到不同首页
-    const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+    const userInfoStr = localStorage.getItem(`${import.meta.env.VITE_STORAGE_PREFIX || ''}userInfo`);
+    const userInfo = userInfoStr ? JSON.parse(userInfoStr) : {};
     const userType = userInfo?.userType;
     
     switch (userType) {

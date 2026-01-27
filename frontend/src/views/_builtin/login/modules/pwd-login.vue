@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Lock, User } from '@element-plus/icons-vue';
+import type { FormInstance } from 'element-plus';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
-import { useForm, useFormRules } from '@/hooks/common/form';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'PwdLogin' });
 
 const authStore = useAuthStore();
 const { toggleLoginModule } = useRouterPush();
-const { formRef, validate } = useForm();
+const formRef = ref<FormInstance>();
 
 interface FormModel {
   userName: string;
@@ -24,38 +24,11 @@ const model = ref<FormModel>({
   userType: 'STUDENT'
 });
 
-const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
-  const { formRules } = useFormRules();
-
-  // 根据用户类型设置不同的用户名验证规则
-  let userNameRules: App.Global.FormRule[];
-
-  if (model.value.userType === 'STUDENT') {
-    // 学生：学号验证（通常是数字）
-    userNameRules = [
-      { required: true, message: '请输入学号', trigger: 'blur' },
-      { pattern: /^[0-9]+$/, message: '学号格式不正确', trigger: 'blur' }
-    ];
-  } else if (model.value.userType === 'TEACHER') {
-    // 教师：工号验证（通常是数字或字母数字组合）
-    userNameRules = [
-      { required: true, message: '请输入工号', trigger: 'blur' },
-      { pattern: /^[a-zA-Z0-9]+$/, message: '工号格式不正确', trigger: 'blur' }
-    ];
-  } else {
-    // 管理员：用户名验证（字母数字下划线）
-    userNameRules = [
-      { required: true, message: '请输入用户名', trigger: 'blur' },
-      { pattern: /^[a-zA-Z0-9_]{4,20}$/, message: '用户名为4-20位字母、数字或下划线', trigger: 'blur' }
-    ];
-  }
-
-  return {
-    userName: userNameRules,
-    password: formRules.pwd,
-    userType: [{ required: true, message: '请选择身份类型', trigger: 'change' }]
-  };
-});
+const rules = {
+  userName: [{ required: true, message: '请输入用户名/学号/工号', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  userType: [{ required: true, message: '请选择身份类型', trigger: 'change' }]
+};
 
 const userTypeOptions = [
   { label: '学生', value: 'STUDENT' },
@@ -65,15 +38,22 @@ const userTypeOptions = [
 
 const usernamePlaceholder = computed(() => {
   const placeholderMap = {
-    STUDENT: '请输入学号',
-    TEACHER: '请输入工号',
+    STUDENT: '请输入用户名或学号',
+    TEACHER: '请输入用户名或工号',
     ADMIN: '请输入用户名'
   };
   return placeholderMap[model.value.userType];
 });
 
 async function handleSubmit() {
-  await validate();
+  if (!formRef.value) return;
+  
+  try {
+    await formRef.value.validate();
+  } catch {
+    return;
+  }
+  
   const loginData: Api.Auth.LoginRequest = {
     username: model.value.userName,
     password: model.value.password,

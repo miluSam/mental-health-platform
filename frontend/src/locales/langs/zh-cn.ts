@@ -170,6 +170,7 @@ const local: App.I18n.Schema = {
     'public-module_chat': '私信',
     'student-module': '学生端',
     'student-module_assessments': '我的测评',
+    'student-module_assessment-take': '测评答题',
     'student-module_reports': '测评报告',
     'student-module_appointments': '咨询预约',
     'teacher-module': '教师端',

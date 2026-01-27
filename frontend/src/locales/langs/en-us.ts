@@ -169,6 +169,7 @@ const local: App.I18n.Schema = {
     'public-module_messages': 'Messages',
     'student-module': 'Student Module',
     'student-module_assessments': 'My Assessments',
+    'student-module_assessment-take': 'Take Assessment',
     'student-module_reports': 'Assessment Reports',
     'student-module_appointments': 'Appointments',
     'teacher-module': 'Teacher Module',
