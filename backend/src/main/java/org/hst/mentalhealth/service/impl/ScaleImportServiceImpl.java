@@ -204,29 +204,44 @@ public class ScaleImportServiceImpl implements ScaleImportService {
             
             Integer questionNo = parseInteger(getCellStringValue(row.getCell(0)));
             String content = getCellStringValue(row.getCell(1));
-            String questionType = getCellStringValue(row.getCell(2));
-            String optionsStr = getCellStringValue(row.getCell(3));
-            String dimensionCode = getCellStringValue(row.getCell(4));
-            String isReverseStr = getCellStringValue(row.getCell(5));
             
-            if (questionNo == null || content == null) continue;
+            if (questionNo == null || content == null || content.isEmpty()) continue;
+            
+            // 读取选项（从第3列开始，每两列一组：选项文字、分值）
+            List<Map<String, Object>> options = new ArrayList<>();
+            for (int col = 2; col < 18; col += 2) { // 最多支持8个选项
+                String optionLabel = getCellStringValue(row.getCell(col));
+                String optionValue = getCellStringValue(row.getCell(col + 1));
+                
+                if (optionLabel == null || optionLabel.isEmpty()) break;
+                
+                Map<String, Object> option = new HashMap<>();
+                option.put("label", optionLabel);
+                option.put("value", parseInteger(optionValue) != null ? parseInteger(optionValue) : options.size());
+                options.add(option);
+            }
+            
+            // 如果没有选项，使用默认选项
+            if (options.isEmpty()) {
+                options.add(Map.of("label", "是", "value", 1));
+                options.add(Map.of("label", "否", "value", 0));
+            }
             
             Question question = new Question();
             question.setScaleId(scaleId);
             question.setQuestionNo(questionNo);
             question.setOrderNum(questionNo);
             question.setContent(content);
-            question.setQuestionType(parseQuestionType(questionType));
-            question.setOptions(parseOptions(optionsStr));
+            question.setQuestionType(Question.QuestionType.SINGLE_CHOICE);
+            try {
+                question.setOptions(objectMapper.writeValueAsString(options));
+            } catch (Exception e) {
+                question.setOptions("[{\"label\":\"是\",\"value\":1},{\"label\":\"否\",\"value\":0}]");
+            }
             question.setScoringRule("{\"type\":\"direct\"}");
-            question.setIsReverse("是".equals(isReverseStr) || "1".equals(isReverseStr));
+            question.setIsReverse(false);
             question.setIsRequired(true);
             question.setCreatedTime(LocalDateTime.now());
-            
-            // 设置维度
-            if (dimensionCode != null && dimensionMap.containsKey(dimensionCode)) {
-                question.setDimensionId(dimensionMap.get(dimensionCode));
-            }
             
             questionMapper.insert(question);
             count++;
@@ -297,7 +312,8 @@ public class ScaleImportServiceImpl implements ScaleImportService {
     }
     
     private void createQuestionTemplate(Sheet sheet, CellStyle headerStyle) {
-        String[] headers = {"题号", "题目内容", "题目类型", "选项(JSON格式)", "所属维度编码", "是否反向计分"};
+        // 新格式：题号、题目内容、选项1、分值1、选项2、分值2...（最多8个选项）
+        String[] headers = {"题号", "题目内容", "选项1", "分值1", "选项2", "分值2", "选项3", "分值3", "选项4", "分值4", "选项5", "分值5"};
         Row headerRow = sheet.createRow(0);
         for (int i = 0; i < headers.length; i++) {
             Cell cell = headerRow.createCell(i);
@@ -305,30 +321,33 @@ public class ScaleImportServiceImpl implements ScaleImportService {
             cell.setCellStyle(headerStyle);
         }
         
-        // 示例数据
-        String[][] examples = {
-            {"1", "我觉得闷闷不乐，情绪低沉", "SINGLE_CHOICE", 
-             "[{\"label\":\"没有或很少时间\",\"value\":1},{\"label\":\"少部分时间\",\"value\":2},{\"label\":\"相当多时间\",\"value\":3},{\"label\":\"绝大部分时间\",\"value\":4}]", 
-             "", "否"},
-            {"2", "我觉得一天中早晨最好", "SINGLE_CHOICE", 
-             "[{\"label\":\"没有或很少时间\",\"value\":4},{\"label\":\"少部分时间\",\"value\":3},{\"label\":\"相当多时间\",\"value\":2},{\"label\":\"绝大部分时间\",\"value\":1}]", 
-             "", "是"},
-            {"3", "请描述您最近的心情", "TEXT", "", "", "否"}
+        // 示例数据 - 更简单直观的格式
+        Object[][] examples = {
+            {1, "我觉得闷闷不乐，情绪低沉", "没有或很少", 1, "少部分时间", 2, "相当多时间", 3, "绝大部分时间", 4, "", ""},
+            {2, "我觉得一天中早晨最好", "没有或很少", 1, "少部分时间", 2, "相当多时间", 3, "绝大部分时间", 4, "", ""},
+            {3, "我感到心跳比平时快", "没有或很少", 1, "少部分时间", 2, "相当多时间", 3, "绝大部分时间", 4, "", ""},
+            {4, "我无缘无故地感到疲乏", "没有或很少", 1, "少部分时间", 2, "相当多时间", 3, "绝大部分时间", 4, "", ""}
         };
         
         for (int i = 0; i < examples.length; i++) {
             Row row = sheet.createRow(i + 1);
             for (int j = 0; j < examples[i].length; j++) {
-                row.createCell(j).setCellValue(examples[i][j]);
+                Cell cell = row.createCell(j);
+                if (examples[i][j] instanceof Integer) {
+                    cell.setCellValue((Integer) examples[i][j]);
+                } else {
+                    cell.setCellValue(String.valueOf(examples[i][j]));
+                }
             }
         }
         
-        sheet.setColumnWidth(0, 2000);
-        sheet.setColumnWidth(1, 15000);
-        sheet.setColumnWidth(2, 4000);
-        sheet.setColumnWidth(3, 25000);
-        sheet.setColumnWidth(4, 4000);
-        sheet.setColumnWidth(5, 4000);
+        // 设置列宽
+        sheet.setColumnWidth(0, 2000);  // 题号
+        sheet.setColumnWidth(1, 12000); // 题目内容
+        for (int i = 2; i < 12; i += 2) {
+            sheet.setColumnWidth(i, 4000);     // 选项
+            sheet.setColumnWidth(i + 1, 2000); // 分值
+        }
     }
     
     private String getCellStringValue(Cell cell) {
