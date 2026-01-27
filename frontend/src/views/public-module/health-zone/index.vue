@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { fetchPublishedResources, fetchResourceDetail, likeResource } from '@/service/api';
+import { fetchPublishedResources, fetchResourceDetail, likeResource, fetchEnabledHelpContacts } from '@/service/api';
 
 defineOptions({ name: 'HealthZone' });
 
@@ -11,22 +11,7 @@ const resources = ref<Api.Resource.ResourceVO[]>([]);
 const currentResource = ref<Api.Resource.ResourceVO | null>(null);
 const detailDialogVisible = ref(false);
 
-const contacts = ref([
-  {
-    name: '学校心理咨询中心',
-    phone: '0571-88888888',
-    address: '行政楼3楼',
-    hours: '周一至周五 9:00-17:00',
-    online: true
-  },
-  {
-    name: '24小时心理援助热线',
-    phone: '400-161-9995',
-    address: '全天候服务',
-    hours: '7×24小时',
-    online: false
-  }
-]);
+const contacts = ref<Api.HelpContact.HelpContactVO[]>([]);
 
 const resourceTypeMap: Record<string, string> = {
   articles: 'ARTICLE',
@@ -73,12 +58,28 @@ async function handleLike(resource: Api.Resource.ResourceVO) {
   }
 }
 
-function handleContact(contact: any) {
+function handleContact(contact: Api.HelpContact.HelpContactVO) {
   ElMessage.info(`联系电话：${contact.phone}`);
 }
 
 function handleTabChange() {
-  loadResources();
+  if (activeTab.value === 'contacts') {
+    loadContacts();
+  } else {
+    loadResources();
+  }
+}
+
+async function loadContacts() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchEnabledHelpContacts();
+    if (!error && data) {
+      contacts.value = data;
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
 function getResourceIcon(type: string) {

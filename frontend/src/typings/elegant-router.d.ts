@@ -57,6 +57,7 @@ declare module "@elegant-router/types" {
     "teacher-module_consultations": "/teacher-module/consultations";
     "teacher-module_focus-students": "/teacher-module/focus-students";
     "teacher-module_group-stats": "/teacher-module/group-stats";
+    "teacher-module_help-contacts": "/teacher-module/help-contacts";
     "teacher-module_resources": "/teacher-module/resources";
     "teacher-module_scales": "/teacher-module/scales";
     "teacher-module_students": "/teacher-module/students";
@@ -157,6 +158,7 @@ declare module "@elegant-router/types" {
     | "teacher-module_consultations"
     | "teacher-module_focus-students"
     | "teacher-module_group-stats"
+    | "teacher-module_help-contacts"
     | "teacher-module_resources"
     | "teacher-module_scales"
     | "teacher-module_students"

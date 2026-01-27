@@ -35,26 +35,13 @@ const filteredReports = computed(() => {
 
 async function loadReports() {
   loading.value = true;
-  console.log('=== 开始加载报告列表 ===');
   try {
-    const result = await fetchReportList();
-    console.log('API返回完整结果:', result);
-    console.log('data:', result.data);
-    console.log('error:', result.error);
-    
-    const { data, error } = result;
+    const { data, error } = await fetchReportList();
     if (!error && data) {
-      console.log('设置reports数据:', data);
       reports.value = data;
-    } else {
-      console.log('请求失败或无数据, error:', error);
     }
-    console.log('当前reports.value:', reports.value);
-  } catch (e) {
-    console.error('loadReports异常:', e);
   } finally {
     loading.value = false;
-    console.log('=== 加载报告列表结束 ===');
   }
 }
 
@@ -141,8 +128,6 @@ function getResourceIcon(type: string) {
 }
 
 onMounted(() => {
-  console.log('=== AssessmentReports 组件已挂载 ===');
-  console.log('初始 reports.value:', reports.value);
   loadReports();
 });
 </script>

@@ -178,6 +178,7 @@ const local: App.I18n.Schema = {
     'teacher-module_group-stats': '数据统计',
     'teacher-module_resources': '资源管理',
     'teacher-module_scales': '量表管理',
+    'teacher-module_help-contacts': '求助渠道管理',
     'admin-module': '管理员端',
     'admin-module_user': '用户管理',
     'admin-module_scales': '量表管理',

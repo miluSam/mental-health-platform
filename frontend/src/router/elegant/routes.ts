@@ -310,6 +310,18 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'teacher-module_help-contacts',
+        path: '/teacher-module/help-contacts',
+        component: 'view.teacher-module_help-contacts',
+        meta: {
+          title: 'teacher-module_help-contacts',
+          i18nKey: 'route.teacher-module_help-contacts',
+          icon: 'mdi:phone-in-talk',
+          order: 7,
+          roles: ['ADMIN', 'TEACHER']
+        }
+      },
+      {
         name: 'teacher-module_resources',
         path: '/teacher-module/resources',
         component: 'view.teacher-module_resources',

@@ -10,3 +10,4 @@ export * from './consultation';
 export * from './message';
 export * from './resource';
 export * from './feedback';
+export * from './help-contact';
