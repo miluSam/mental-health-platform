@@ -261,9 +261,7 @@ public class ReportServiceImpl implements ReportService {
         Map<Long, Integer> dimensionMaxScores = new HashMap<>();
         for (Question q : questionMap.values()) {
             Long dimId = q.getDimensionId() != null ? q.getDimensionId() : 0L;
-            // 假设每题最高分是3分（常见的心理量表选项：0-3分）
-            // 如果题目有配置最高分，使用配置的值
-            int questionMaxScore = 3; // 默认每题最高3分
+            int questionMaxScore = getQuestionMaxScore(q);
             dimensionMaxScores.merge(dimId, questionMaxScore, Integer::sum);
         }
         
@@ -282,11 +280,9 @@ public class ReportServiceImpl implements ReportService {
                     .sum();
             scoreVO.setScore(totalScore);
             
-            // 计算百分比 - 优先使用实际题目计算的最高分
+            // 计算百分比 - 使用实际题目计算的最高分
             int actualMaxScore = dimensionMaxScores.getOrDefault(dim.getId(), 0);
-            int configMaxScore = dim.getMaxScore() != null ? dim.getMaxScore() : 100;
-            // 如果实际计算的最高分更合理（大于0且小于配置值），使用实际值
-            int maxScore = (actualMaxScore > 0 && actualMaxScore < configMaxScore) ? actualMaxScore : configMaxScore;
+            int maxScore = actualMaxScore > 0 ? actualMaxScore : (dim.getMaxScore() != null ? dim.getMaxScore() : 100);
             int minScore = dim.getMinScore() != null ? dim.getMinScore() : 0;
             int range = maxScore - minScore;
             if (range > 0) {
@@ -304,13 +300,39 @@ public class ReportServiceImpl implements ReportService {
         }).collect(Collectors.toList());
     }
     
+    /**
+     * 获取单个题目的最高分
+     */
+    private int getQuestionMaxScore(Question question) {
+        String options = question.getOptions();
+        if (options != null && !options.isEmpty()) {
+            try {
+                List<Map<String, Object>> optionList = objectMapper.readValue(options,
+                    new TypeReference<List<Map<String, Object>>>() {});
+                
+                int maxOptionValue = 0;
+                for (Map<String, Object> opt : optionList) {
+                    Object value = opt.get("value");
+                    if (value instanceof Number) {
+                        maxOptionValue = Math.max(maxOptionValue, ((Number) value).intValue());
+                    }
+                }
+                return maxOptionValue;
+            } catch (Exception e) {
+                // 解析失败，假设每题最高3分
+                return 3;
+            }
+        }
+        return 3; // 默认每题最高3分
+    }
+    
     private String calculateDimensionLevel(Double percentage) {
         if (percentage == null) return "normal";
+        // 与整体风险等级判断标准保持一致
         // 心理健康量表：分数越高表示问题越严重
-        if (percentage >= 70) return "warning";    // 70%以上需重视
-        if (percentage >= 50) return "attention";  // 50%-70%需关注
-        if (percentage >= 30) return "normal";     // 30%-50%正常
-        return "good";                              // 30%以下良好
+        if (percentage >= 70) return "warning";    // 70%以上需重视（对应高风险）
+        if (percentage >= 40) return "attention";  // 40%-70%需关注（对应中风险）
+        return "good";                              // 40%以下良好（对应低风险）
     }
     
     private String getDimensionLevelText(String level) {
