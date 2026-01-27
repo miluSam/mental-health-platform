@@ -4,17 +4,17 @@ import { $t } from '@/locales';
 
 async function logout() {
   // await fetchCustomBackendError('8888', $t('request.logoutMsg'));
-  console.log('Logout demo');
+  // Logout demo
 }
 
 async function logoutWithModal() {
   // await fetchCustomBackendError('7777', $t('request.logoutWithModalMsg'));
-  console.log('Logout with modal demo');
+  // Logout with modal demo
 }
 
 async function refreshToken() {
   // await fetchCustomBackendError('9999', $t('request.tokenExpired'));
-  console.log('Refresh token demo');
+  // Refresh token demo
 }
 
 async function handleRepeatedMessageError() {
@@ -26,7 +26,7 @@ async function handleRepeatedMessageError() {
   //   fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2')),
   //   fetchCustomBackendError('3333', $t('page.function.request.repeatedErrorMsg2'))
   // ]);
-  console.log('Repeated message error demo');
+  // Repeated message error demo
 }
 
 async function handleRepeatedModalError() {
@@ -35,7 +35,7 @@ async function handleRepeatedModalError() {
   //   fetchCustomBackendError('7777', $t('request.logoutWithModalMsg')),
   //   fetchCustomBackendError('7777', $t('request.logoutWithModalMsg'))
   // ]);
-  console.log('Repeated modal error demo');
+  // Repeated modal error demo
 }
 </script>
 

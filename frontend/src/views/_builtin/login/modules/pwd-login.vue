@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Lock, User } from '@element-plus/icons-vue';
-import { loginModuleRecord } from '@/constants/app';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { useForm, useFormRules } from '@/hooks/common/form';
@@ -87,7 +86,7 @@ async function handleSubmit() {
 <template>
   <ElForm ref="formRef" :model="model" :rules="rules" size="large" :show-label="false" @keyup.enter="handleSubmit">
     <ElFormItem prop="userType">
-      <ElSelect v-model="model.userType" placeholder="请选择身份类型" style="width: 100%">
+      <ElSelect v-model="model.userType" placeholder="请选择身份类型" class="w-full">
         <ElOption v-for="item in userTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
       </ElSelect>
     </ElFormItem>

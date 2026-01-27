@@ -100,14 +100,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     try {
       const result = await fetchLogin(loginData);
 
-      console.log('Login result:', result); // 调试日志
-
       // 从包装对象中提取真实数据
       const data = result?.data;
-
-      console.log('Login data:', data); // 调试数据
-      console.log('Token:', data?.token); // 调试token
-      console.log('UserInfo:', data?.userInfo); // 调试用户信息
 
       if (data) {
         const pass = await loginByToken(data);
@@ -131,8 +125,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       } else {
         window.$message?.error('登录失败：未收到服务器响应');
       }
-    } catch (error) {
-      console.error('Login failed:', error);
+    } catch {
       window.$message?.error('登录失败，请检查用户名和密码');
       resetStore();
     }
@@ -184,8 +177,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       await fetchRegisterStudent(registerData);
       window.$message?.success('注册成功，请登录');
       return true;
-    } catch (error) {
-      console.error('Student registration failed:', error);
+    } catch {
       return false;
     }
   }
@@ -198,8 +190,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       await fetchRegisterTeacher(registerData);
       window.$message?.success('注册成功，请登录');
       return true;
-    } catch (error) {
-      console.error('Teacher registration failed:', error);
+    } catch {
       return false;
     }
   }
@@ -210,8 +201,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   async function logout() {
     try {
       await fetchLogout();
-    } catch (error) {
-      console.error('Logout failed:', error);
+    } catch {
+      // 忽略登出错误
     } finally {
       resetStore();
     }

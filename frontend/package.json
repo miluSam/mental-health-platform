@@ -41,7 +41,6 @@
     "gen-route": "sa gen-route",
     "lint": "eslint . --fix",
     "postbuild": "sa print-soybean",
-    "prepare": "simple-git-hooks",
     "preview": "vite preview",
     "release": "sa release",
     "typecheck": "vue-tsc --noEmit --skipLibCheck",
@@ -127,9 +126,6 @@
     "vite-plugin-vue-devtools": "8.0.1",
     "vue-eslint-parser": "10.2.0",
     "vue-tsc": "3.0.6"
-  },
-  "simple-git-hooks": {
-    "commit-msg": "pnpm sa git-commit-verify"
   },
   "website": "https://elp.soybeanjs.cn"
 }
