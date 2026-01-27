@@ -368,14 +368,22 @@ onUnmounted(() => {
             class="message-item"
             :class="{ mine: isMyMessage(msg) }"
           >
-            <!-- 对方消息：头像在左 -->
-            <ElAvatar v-if="!isMyMessage(msg)" :size="36">{{ currentPartner?.name?.charAt(0) }}</ElAvatar>
-            <div class="message-content">
-              <div class="message-bubble">{{ msg.content }}</div>
-              <div class="message-time">{{ formatTime(msg.createdTime) }}</div>
-            </div>
-            <!-- 自己消息：头像在右 -->
-            <ElAvatar v-if="isMyMessage(msg)" :size="36">{{ authStore.userInfo.realName?.charAt(0) }}</ElAvatar>
+            <!-- 对方消息：头像 + 内容 -->
+            <template v-if="!isMyMessage(msg)">
+              <ElAvatar :size="36">{{ currentPartner?.name?.charAt(0) }}</ElAvatar>
+              <div class="message-content">
+                <div class="message-bubble">{{ msg.content }}</div>
+                <div class="message-time">{{ formatTime(msg.createdTime) }}</div>
+              </div>
+            </template>
+            <!-- 自己消息：内容 + 头像 -->
+            <template v-else>
+              <div class="message-content">
+                <div class="message-bubble">{{ msg.content }}</div>
+                <div class="message-time">{{ formatTime(msg.createdTime) }}</div>
+              </div>
+              <ElAvatar :size="36">{{ authStore.userInfo.realName?.charAt(0) }}</ElAvatar>
+            </template>
           </div>
         </div>
         
@@ -608,10 +616,11 @@ onUnmounted(() => {
   display: flex;
   margin-bottom: 16px;
   gap: 8px;
+  align-items: flex-start;
 }
 
 .message-item.mine {
-  flex-direction: row-reverse;
+  justify-content: flex-end;
 }
 
 .message-content {
