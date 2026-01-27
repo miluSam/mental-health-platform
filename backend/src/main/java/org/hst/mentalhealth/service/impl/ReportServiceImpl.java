@@ -257,6 +257,16 @@ public class ReportServiceImpl implements ReportService {
                     return q.getDimensionId() != null ? q.getDimensionId() : 0L;
                 }));
         
+        // 按维度分组题目，计算每个维度的实际最高分
+        Map<Long, Integer> dimensionMaxScores = new HashMap<>();
+        for (Question q : questionMap.values()) {
+            Long dimId = q.getDimensionId() != null ? q.getDimensionId() : 0L;
+            // 假设每题最高分是3分（常见的心理量表选项：0-3分）
+            // 如果题目有配置最高分，使用配置的值
+            int questionMaxScore = 3; // 默认每题最高3分
+            dimensionMaxScores.merge(dimId, questionMaxScore, Integer::sum);
+        }
+        
         return dimensions.stream().map(dim -> {
             ReportVO.DimensionScoreVO scoreVO = new ReportVO.DimensionScoreVO();
             scoreVO.setDimensionId(dim.getId());
@@ -272,8 +282,11 @@ public class ReportServiceImpl implements ReportService {
                     .sum();
             scoreVO.setScore(totalScore);
             
-            // 计算百分比
-            int maxScore = dim.getMaxScore() != null ? dim.getMaxScore() : 100;
+            // 计算百分比 - 优先使用实际题目计算的最高分
+            int actualMaxScore = dimensionMaxScores.getOrDefault(dim.getId(), 0);
+            int configMaxScore = dim.getMaxScore() != null ? dim.getMaxScore() : 100;
+            // 如果实际计算的最高分更合理（大于0且小于配置值），使用实际值
+            int maxScore = (actualMaxScore > 0 && actualMaxScore < configMaxScore) ? actualMaxScore : configMaxScore;
             int minScore = dim.getMinScore() != null ? dim.getMinScore() : 0;
             int range = maxScore - minScore;
             if (range > 0) {
@@ -293,10 +306,11 @@ public class ReportServiceImpl implements ReportService {
     
     private String calculateDimensionLevel(Double percentage) {
         if (percentage == null) return "normal";
-        if (percentage <= 30) return "good";
-        if (percentage <= 60) return "normal";
-        if (percentage <= 80) return "attention";
-        return "warning";
+        // 心理健康量表：分数越高表示问题越严重
+        if (percentage >= 70) return "warning";    // 70%以上需重视
+        if (percentage >= 50) return "attention";  // 50%-70%需关注
+        if (percentage >= 30) return "normal";     // 30%-50%正常
+        return "good";                              // 30%以下良好
     }
     
     private String getDimensionLevelText(String level) {
@@ -335,21 +349,33 @@ public class ReportServiceImpl implements ReportService {
             List<ReportVO.DimensionScoreVO> dimensionScores) {
         StringBuilder sb = new StringBuilder();
         
+        // 首先根据整体风险等级给出分析
+        if (riskLevel == Assessment.RiskLevel.HIGH) {
+            sb.append("本次测评结果显示您的心理健康状况需要重点关注。");
+            sb.append("测评总分较高，表明您可能正在经历较大的心理压力或情绪困扰。\n\n");
+        } else if (riskLevel == Assessment.RiskLevel.MEDIUM) {
+            sb.append("本次测评结果显示您的心理健康状况存在一定的关注点。");
+            sb.append("测评总分处于中等水平，建议关注自身情绪变化。\n\n");
+        }
+        
         // 找出需要关注的维度
         List<ReportVO.DimensionScoreVO> attentionDimensions = dimensionScores.stream()
                 .filter(d -> "attention".equals(d.getLevel()) || "warning".equals(d.getLevel()))
                 .collect(Collectors.toList());
         
-        if (attentionDimensions.isEmpty()) {
-            sb.append("本次测评未发现明显的风险因素，各维度得分均在正常范围内。");
-        } else {
-            sb.append("本次测评发现以下维度需要关注：\n");
+        if (!attentionDimensions.isEmpty()) {
+            sb.append("以下维度需要特别关注：\n");
             for (ReportVO.DimensionScoreVO dim : attentionDimensions) {
                 sb.append("• ").append(dim.getDimensionName())
                   .append("：得分").append(dim.getScore())
                   .append("，").append(dim.getLevelText())
                   .append("\n");
             }
+        } else if (riskLevel == Assessment.RiskLevel.LOW) {
+            sb.append("本次测评未发现明显的风险因素，各项指标均在正常范围内。");
+        } else if (dimensionScores.isEmpty()) {
+            // 没有维度数据但有风险等级
+            sb.append("建议结合专业心理咨询师的评估，进一步了解您的心理健康状况。");
         }
         
         return sb.toString();

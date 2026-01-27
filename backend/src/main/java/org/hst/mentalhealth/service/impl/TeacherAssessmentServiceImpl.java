@@ -248,37 +248,31 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
         Long totalStudents = studentMapper.selectCount(null);
         stats.setTotalParticipants(totalStudents);
         
-        // 统计已完成测评数
-        LambdaQueryWrapper<Assessment> completedWrapper = new LambdaQueryWrapper<>();
-        completedWrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED);
-        Long completedCount = assessmentMapper.selectCount(completedWrapper);
-        stats.setCompletedCount(completedCount);
+        // 获取每个学生每个量表的最新测评记录
+        List<Assessment> latestAssessments = getLatestAssessmentsPerStudentPerScale();
+        
+        // 获取每个学生的最高风险等级
+        java.util.Map<Long, Assessment.RiskLevel> userHighestRisk = getHighestRiskPerUser(latestAssessments);
+        
+        // 统计已完成测评的学生数（去重）
+        long completedStudentCount = userHighestRisk.size();
+        stats.setCompletedCount(completedStudentCount);
         
         // 计算完成率
         if (totalStudents > 0) {
-            stats.setCompletionRate((double) completedCount / totalStudents * 100);
+            stats.setCompletionRate((double) completedStudentCount / totalStudents * 100);
         } else {
             stats.setCompletionRate(0.0);
         }
         
-        // 统计风险分布
+        // 统计风险分布（每个学生只按最高风险等级统计一次）
         java.util.Map<String, Long> riskDistribution = new java.util.HashMap<>();
-        
-        LambdaQueryWrapper<Assessment> lowWrapper = new LambdaQueryWrapper<>();
-        lowWrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED)
-                  .eq(Assessment::getRiskLevel, Assessment.RiskLevel.LOW);
-        riskDistribution.put("LOW", assessmentMapper.selectCount(lowWrapper));
-        
-        LambdaQueryWrapper<Assessment> mediumWrapper = new LambdaQueryWrapper<>();
-        mediumWrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED)
-                     .eq(Assessment::getRiskLevel, Assessment.RiskLevel.MEDIUM);
-        riskDistribution.put("MEDIUM", assessmentMapper.selectCount(mediumWrapper));
-        
-        LambdaQueryWrapper<Assessment> highWrapper = new LambdaQueryWrapper<>();
-        highWrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED)
-                   .eq(Assessment::getRiskLevel, Assessment.RiskLevel.HIGH);
-        riskDistribution.put("HIGH", assessmentMapper.selectCount(highWrapper));
-        
+        riskDistribution.put("LOW", userHighestRisk.values().stream()
+                .filter(r -> r == Assessment.RiskLevel.LOW).count());
+        riskDistribution.put("MEDIUM", userHighestRisk.values().stream()
+                .filter(r -> r == Assessment.RiskLevel.MEDIUM).count());
+        riskDistribution.put("HIGH", userHighestRisk.values().stream()
+                .filter(r -> r == Assessment.RiskLevel.HIGH).count());
         stats.setRiskDistribution(riskDistribution);
         
         // 统计各年级风险分布
@@ -294,7 +288,7 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
             }
         }
         
-        // 统计每个年级的风险分布
+        // 统计每个年级的风险分布（每个学生只按最高风险等级统计一次）
         for (java.util.Map.Entry<String, java.util.List<Long>> entry : gradeUserIds.entrySet()) {
             String grade = entry.getKey();
             java.util.List<Long> userIds = entry.getValue();
@@ -303,22 +297,21 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
             gradeStats.setGrade(grade);
             gradeStats.setTotalStudents((long) userIds.size());
             
-            java.util.Map<String, Long> gradeRiskDist = new java.util.HashMap<>();
-            gradeRiskDist.put("LOW", 0L);
-            gradeRiskDist.put("MEDIUM", 0L);
-            gradeRiskDist.put("HIGH", 0L);
-            
-            if (!userIds.isEmpty()) {
-                // 统计该年级各风险等级人数
-                for (Assessment.RiskLevel level : Assessment.RiskLevel.values()) {
-                    LambdaQueryWrapper<Assessment> gradeWrapper = new LambdaQueryWrapper<>();
-                    gradeWrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED)
-                               .eq(Assessment::getRiskLevel, level)
-                               .in(Assessment::getUserId, userIds);
-                    Long count = assessmentMapper.selectCount(gradeWrapper);
-                    gradeRiskDist.put(level.name(), count);
+            // 筛选该年级学生的最高风险等级
+            java.util.Map<Long, Assessment.RiskLevel> gradeUserRisk = new java.util.HashMap<>();
+            for (Long userId : userIds) {
+                if (userHighestRisk.containsKey(userId)) {
+                    gradeUserRisk.put(userId, userHighestRisk.get(userId));
                 }
             }
+            
+            java.util.Map<String, Long> gradeRiskDist = new java.util.HashMap<>();
+            gradeRiskDist.put("LOW", gradeUserRisk.values().stream()
+                    .filter(r -> r == Assessment.RiskLevel.LOW).count());
+            gradeRiskDist.put("MEDIUM", gradeUserRisk.values().stream()
+                    .filter(r -> r == Assessment.RiskLevel.MEDIUM).count());
+            gradeRiskDist.put("HIGH", gradeUserRisk.values().stream()
+                    .filter(r -> r == Assessment.RiskLevel.HIGH).count());
             
             gradeStats.setRiskDistribution(gradeRiskDist);
             gradeStatsList.add(gradeStats);
@@ -327,6 +320,63 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
         stats.setGradeStats(gradeStatsList);
         
         return stats;
+    }
+    
+    /**
+     * 获取每个学生的最高风险等级
+     * 如果一个学生做了多个量表，取风险最高的那个
+     */
+    private java.util.Map<Long, Assessment.RiskLevel> getHighestRiskPerUser(List<Assessment> assessments) {
+        java.util.Map<Long, Assessment.RiskLevel> result = new java.util.HashMap<>();
+        
+        for (Assessment a : assessments) {
+            Long userId = a.getUserId();
+            Assessment.RiskLevel currentRisk = a.getRiskLevel();
+            
+            if (currentRisk == null) continue;
+            
+            Assessment.RiskLevel existingRisk = result.get(userId);
+            if (existingRisk == null || getRiskPriority(currentRisk) > getRiskPriority(existingRisk)) {
+                result.put(userId, currentRisk);
+            }
+        }
+        
+        return result;
+    }
+    
+    /**
+     * 获取风险等级优先级（用于比较）
+     */
+    private int getRiskPriority(Assessment.RiskLevel level) {
+        if (level == null) return 0;
+        switch (level) {
+            case LOW: return 1;
+            case MEDIUM: return 2;
+            case HIGH: return 3;
+            default: return 0;
+        }
+    }
+    
+    /**
+     * 获取每个学生每个量表的最新测评记录
+     */
+    private List<Assessment> getLatestAssessmentsPerStudentPerScale() {
+        // 查询所有已完成的测评
+        LambdaQueryWrapper<Assessment> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Assessment::getStatus, Assessment.AssessmentStatus.COMPLETED)
+               .orderByDesc(Assessment::getCompleteTime);
+        List<Assessment> allAssessments = assessmentMapper.selectList(wrapper);
+        
+        // 按 userId + scaleId 分组，取每组最新的一条
+        java.util.Map<String, Assessment> latestMap = new java.util.LinkedHashMap<>();
+        for (Assessment a : allAssessments) {
+            String key = a.getUserId() + "_" + a.getScaleId();
+            if (!latestMap.containsKey(key)) {
+                latestMap.put(key, a);
+            }
+        }
+        
+        return new java.util.ArrayList<>(latestMap.values());
     }
     
     // ==================== 私有方法 ====================

@@ -30,6 +30,8 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
     private final QuestionMapper questionMapper;
     private final AssessmentMapper assessmentMapper;
     private final AssessmentAnswerMapper assessmentAnswerMapper;
+    private final GroupAssessmentTaskMapper groupTaskMapper;
+    private final GroupAssessmentParticipantMapper groupParticipantMapper;
     
     @Override
     public List<ScaleDetailVO> getAvailableScales() {
@@ -227,12 +229,61 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
         assessment.setUpdatedTime(LocalDateTime.now());
         assessmentMapper.updateById(assessment);
         
+        // 更新团体测评任务进度
+        updateGroupTaskProgress(userId, assessment.getScaleId(), assessmentId);
+        
         log.info("用户 {} 提交测评，测评ID: {}, 总分: {}, 风险等级: {}", 
                 userId, assessmentId, totalScore, riskLevel);
         
         // 异步生成报告（报告服务会在查询时自动生成，这里不阻塞）
         
         return getAssessmentDetail(userId, assessmentId);
+    }
+    
+    /**
+     * 更新团体测评任务进度
+     */
+    private void updateGroupTaskProgress(Long userId, Long scaleId, Long assessmentId) {
+        try {
+            // 查找该用户参与的、使用该量表的、进行中的团体测评任务
+            LambdaQueryWrapper<GroupAssessmentTask> taskWrapper = new LambdaQueryWrapper<>();
+            taskWrapper.eq(GroupAssessmentTask::getScaleId, scaleId)
+                       .eq(GroupAssessmentTask::getStatus, GroupAssessmentTask.TaskStatus.PUBLISHED);
+            List<GroupAssessmentTask> tasks = groupTaskMapper.selectList(taskWrapper);
+            
+            for (GroupAssessmentTask task : tasks) {
+                // 查找该用户在此任务中的参与记录
+                LambdaQueryWrapper<GroupAssessmentParticipant> participantWrapper = new LambdaQueryWrapper<>();
+                participantWrapper.eq(GroupAssessmentParticipant::getTaskId, task.getId())
+                                  .eq(GroupAssessmentParticipant::getUserId, userId);
+                GroupAssessmentParticipant participant = groupParticipantMapper.selectOne(participantWrapper);
+                
+                if (participant != null && participant.getParticipationStatus() != GroupAssessmentParticipant.ParticipationStatus.COMPLETED) {
+                    // 更新参与者状态
+                    participant.setParticipationStatus(GroupAssessmentParticipant.ParticipationStatus.COMPLETED);
+                    participant.setAssessmentId(assessmentId);
+                    participant.setCompletedTime(LocalDateTime.now());
+                    groupParticipantMapper.updateById(participant);
+                    
+                    // 更新任务完成人数
+                    LambdaQueryWrapper<GroupAssessmentParticipant> countWrapper = new LambdaQueryWrapper<>();
+                    countWrapper.eq(GroupAssessmentParticipant::getTaskId, task.getId())
+                                .eq(GroupAssessmentParticipant::getParticipationStatus, 
+                                    GroupAssessmentParticipant.ParticipationStatus.COMPLETED);
+                    long completedCount = groupParticipantMapper.selectCount(countWrapper);
+                    
+                    task.setCompletedCount((int) completedCount);
+                    task.setUpdatedTime(LocalDateTime.now());
+                    groupTaskMapper.updateById(task);
+                    
+                    log.info("更新团体测评任务进度，任务ID: {}, 完成人数: {}/{}", 
+                            task.getId(), completedCount, task.getTotalTarget());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("更新团体测评任务进度失败", e);
+            // 不影响主流程
+        }
     }
     
     @Override

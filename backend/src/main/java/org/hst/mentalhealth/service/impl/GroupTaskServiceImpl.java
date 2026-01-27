@@ -181,13 +181,12 @@ public class GroupTaskServiceImpl implements GroupTaskService {
         }
         
         List<Student> students = studentMapper.selectList(wrapper);
-        String content = String.format("您有一个新的测评任务：%s（%s），请在 %s 前完成。",
-                task.getTaskName(), scaleName, 
-                task.getEndTime().toString().replace("T", " ").substring(0, 16));
+        String taskInfo = task.getTaskName() + "（" + scaleName + "）";
         
         for (Student student : students) {
             try {
-                messageService.sendSystemMessage(student.getUserId(), "测评任务通知", content, "ASSESSMENT_REMINDER");
+                // 使用 sendAssessmentReminder 传入 scaleId，用于前端跳转
+                messageService.sendAssessmentReminder(student.getUserId(), taskInfo, task.getScaleId());
             } catch (Exception ignored) {}
         }
     }

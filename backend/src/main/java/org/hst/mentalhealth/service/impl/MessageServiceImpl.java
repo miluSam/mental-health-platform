@@ -78,11 +78,16 @@ public class MessageServiceImpl implements MessageService {
     
     @Override
     public void sendSystemMessage(Long receiverId, String title, String content, String messageType) {
+        sendSystemMessage(receiverId, title, content, messageType, null);
+    }
+    
+    public void sendSystemMessage(Long receiverId, String title, String content, String messageType, Long relatedId) {
         Message message = new Message();
         message.setReceiverId(receiverId);
         message.setMessageType(Message.MessageType.valueOf(messageType.equals("ASSESSMENT") ? "ASSESSMENT_REMINDER" : messageType));
         message.setTitle(title);
         message.setContent(content);
+        message.setRelatedId(relatedId);
         message.setIsRead(false);
         message.setCreatedTime(LocalDateTime.now());
         messageMapper.insert(message);
