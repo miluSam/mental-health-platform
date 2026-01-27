@@ -344,30 +344,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
-        name: 'teacher-module_resources',
-        path: '/teacher-module/resources',
-        component: 'view.teacher-module_resources',
-        meta: {
-          title: 'teacher-module_resources',
-          i18nKey: 'route.teacher-module_resources',
-          icon: 'mdi:file-document-multiple',
-          order: 5,
-          roles: ['ADMIN', 'TEACHER']
-        }
-      },
-      {
-        name: 'teacher-module_scales',
-        path: '/teacher-module/scales',
-        component: 'view.teacher-module_scales',
-        meta: {
-          title: 'teacher-module_scales',
-          i18nKey: 'route.teacher-module_scales',
-          icon: 'mdi:clipboard-list',
-          order: 6,
-          roles: ['ADMIN', 'TEACHER']
-        }
-      },
-      {
         name: 'teacher-module_students',
         path: '/teacher-module/students',
         component: 'view.teacher-module_students',

@@ -206,8 +206,6 @@ const routeMap: RouteMap = {
   "teacher-module_group-stats": "/teacher-module/group-stats",
   "teacher-module_group-tasks": "/teacher-module/group-tasks",
   "teacher-module_help-contacts": "/teacher-module/help-contacts",
-  "teacher-module_resources": "/teacher-module/resources",
-  "teacher-module_scales": "/teacher-module/scales",
   "teacher-module_students": "/teacher-module/students",
   "user-center": "/user-center"
 };
