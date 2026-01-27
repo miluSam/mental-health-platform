@@ -8,6 +8,7 @@ import org.hst.mentalhealth.common.PageResult;
 import org.hst.mentalhealth.dto.*;
 import org.hst.mentalhealth.entity.*;
 import org.hst.mentalhealth.mapper.*;
+import org.hst.mentalhealth.service.MessageService;
 import org.hst.mentalhealth.service.TeacherAssessmentService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
     private final UserMapper userMapper;
     private final GroupAssessmentTaskMapper taskMapper;
     private final GroupAssessmentParticipantMapper participantMapper;
+    private final MessageService messageService;
     
     @Override
     public PageResult<AssessmentDetailVO> getPendingAssessments(Long teacherId, Integer page, Integer size) {
@@ -158,10 +160,14 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
             throw new RuntimeException("只有草稿状态的任务可以发布");
         }
         
+        // 获取量表信息
+        Scale scale = scaleMapper.selectById(task.getScaleId());
+        String scaleName = scale != null ? scale.getName() : "心理测评";
+        
         // 根据目标条件查找学生
         List<Student> targetStudents = findTargetStudents(task);
         
-        // 创建参与者记录
+        // 创建参与者记录并发送通知
         for (Student student : targetStudents) {
             GroupAssessmentParticipant participant = new GroupAssessmentParticipant();
             participant.setTaskId(taskId);
@@ -169,6 +175,17 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
             participant.setParticipationStatus(GroupAssessmentParticipant.ParticipationStatus.INVITED);
             participant.setInvitedTime(LocalDateTime.now());
             participantMapper.insert(participant);
+            
+            // 发送测评通知，relatedId 存储 scaleId 用于跳转
+            try {
+                messageService.sendAssessmentReminder(
+                    student.getUserId(), 
+                    scaleName + "（" + task.getTaskName() + "）", 
+                    task.getScaleId()
+                );
+            } catch (Exception e) {
+                log.warn("发送测评通知失败，学生ID: {}", student.getUserId(), e);
+            }
         }
         
         // 更新任务状态
