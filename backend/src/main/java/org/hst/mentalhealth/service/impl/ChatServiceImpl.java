@@ -46,17 +46,25 @@ public class ChatServiceImpl implements ChatService {
         message.setCreatedTime(LocalDateTime.now());
         chatMessageMapper.insert(message);
         
-        // 转换为VO
-        ChatMessageVO vo = toVO(message, senderId);
+        // 转换为VO - 对发送者来说是自己发的
+        ChatMessageVO senderVO = toVO(message, senderId);
+        
+        // 转换为VO - 对接收者来说不是自己发的
+        ChatMessageVO receiverVO = toVO(message, request.getReceiverId());
         
         // 通过WebSocket推送给接收者
-        messagingTemplate.convertAndSendToUser(
-            String.valueOf(request.getReceiverId()),
-            "/queue/chat",
-            vo
-        );
+        try {
+            messagingTemplate.convertAndSendToUser(
+                String.valueOf(request.getReceiverId()),
+                "/queue/chat",
+                receiverVO
+            );
+        } catch (Exception e) {
+            // WebSocket发送失败不影响消息保存
+            System.err.println("WebSocket send failed: " + e.getMessage());
+        }
         
-        return vo;
+        return senderVO;
     }
     
     @Override
