@@ -4,13 +4,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.common.PageResult;
 import org.hst.mentalhealth.common.Result;
+import org.hst.mentalhealth.dto.QuestionRequest;
 import org.hst.mentalhealth.dto.ScaleRequest;
 import org.hst.mentalhealth.dto.ScaleVO;
+import org.hst.mentalhealth.entity.Question;
 import org.hst.mentalhealth.entity.Scale;
+import org.hst.mentalhealth.service.QuestionService;
 import org.hst.mentalhealth.service.ScaleService;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import java.util.List;
 
 /**
  * 量表管理控制器
@@ -23,6 +27,7 @@ import jakarta.validation.Valid;
 public class ScaleController {
     
     private final ScaleService scaleService;
+    private final QuestionService questionService;
     
     /**
      * 分页查询量表列表
@@ -147,6 +152,66 @@ public class ScaleController {
             return Result.success(count);
         } catch (Exception e) {
             log.error("统计量表数量失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    // ==================== 题目管理 ====================
+    
+    /**
+     * 获取量表的所有题目
+     */
+    @GetMapping("/{scaleId}/questions")
+    public Result<List<Question>> getQuestions(@PathVariable Long scaleId) {
+        try {
+            List<Question> questions = questionService.getQuestionsByScaleId(scaleId);
+            return Result.success(questions);
+        } catch (Exception e) {
+            log.error("获取题目列表失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    /**
+     * 添加题目
+     */
+    @PostMapping("/{scaleId}/questions")
+    public Result<Long> addQuestion(@PathVariable Long scaleId, @RequestBody QuestionRequest request) {
+        try {
+            request.setScaleId(scaleId);
+            Long questionId = questionService.createQuestion(request);
+            return Result.success("题目添加成功", questionId);
+        } catch (Exception e) {
+            log.error("添加题目失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    /**
+     * 更新题目
+     */
+    @PutMapping("/questions/{questionId}")
+    public Result<String> updateQuestion(@PathVariable Long questionId, @RequestBody QuestionRequest request) {
+        try {
+            request.setId(questionId);
+            questionService.updateQuestion(request);
+            return Result.success("题目更新成功");
+        } catch (Exception e) {
+            log.error("更新题目失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    /**
+     * 删除题目
+     */
+    @DeleteMapping("/questions/{questionId}")
+    public Result<String> deleteQuestion(@PathVariable Long questionId) {
+        try {
+            questionService.deleteQuestion(questionId);
+            return Result.success("题目删除成功");
+        } catch (Exception e) {
+            log.error("删除题目失败: {}", e.getMessage());
             return Result.error(500, e.getMessage(), null);
         }
     }

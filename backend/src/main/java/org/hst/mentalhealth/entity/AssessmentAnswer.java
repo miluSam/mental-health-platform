@@ -23,9 +23,9 @@ public class AssessmentAnswer {
     
     private Integer score;
     
-    @TableField(fill = FieldFill.INSERT)
+    @TableField("answer_time")
     private LocalDateTime createdTime;
     
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    @TableField(exist = false)
     private LocalDateTime updatedTime;
 }

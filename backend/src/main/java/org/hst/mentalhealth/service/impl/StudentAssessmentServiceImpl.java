@@ -325,7 +325,7 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
             // 更新答案
             existingAnswer.setAnswer(item.getAnswer());
             existingAnswer.setScore(item.getScore());
-            existingAnswer.setUpdatedTime(LocalDateTime.now());
+            existingAnswer.setCreatedTime(LocalDateTime.now());
             assessmentAnswerMapper.updateById(existingAnswer);
         } else {
             // 新增答案
@@ -335,7 +335,6 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
             answer.setAnswer(item.getAnswer());
             answer.setScore(item.getScore());
             answer.setCreatedTime(LocalDateTime.now());
-            answer.setUpdatedTime(LocalDateTime.now());
             assessmentAnswerMapper.insert(answer);
         }
         

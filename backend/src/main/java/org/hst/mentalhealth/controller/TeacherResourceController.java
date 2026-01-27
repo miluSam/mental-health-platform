@@ -87,4 +87,15 @@ public class TeacherResourceController {
             return Result.error(500, e.getMessage(), null);
         }
     }
+    
+    @PostMapping("/{id}/featured")
+    public Result<?> setFeatured(Authentication authentication, @PathVariable Long id, @RequestParam Boolean featured) {
+        try {
+            Long userId = Long.parseLong(authentication.getName());
+            resourceService.setFeatured(userId, id, featured);
+            return Result.success(null);
+        } catch (Exception e) {
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
 }
