@@ -343,22 +343,92 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
     }
     
     private Assessment.RiskLevel calculateRiskLevel(Long scaleId, int totalScore) {
-        // 简单的风险等级计算规则
-        // 实际应该根据量表配置的阈值来计算
         Scale scale = scaleMapper.selectById(scaleId);
-        if (scale != null && scale.getRiskThreshold() != null) {
-            // 假设riskThreshold格式为 "low:30,medium:60,high:100"
-            // 这里简化处理
+        if (scale == null) {
+            return Assessment.RiskLevel.LOW;
         }
         
-        // 默认规则
-        if (totalScore <= 30) {
-            return Assessment.RiskLevel.LOW;
-        } else if (totalScore <= 60) {
-            return Assessment.RiskLevel.MEDIUM;
-        } else {
-            return Assessment.RiskLevel.HIGH;
+        // 尝试从量表配置中获取风险阈值
+        String riskThresholds = scale.getRiskThreshold();
+        if (riskThresholds != null && !riskThresholds.isEmpty()) {
+            try {
+                // 解析JSON格式的阈值配置 {"low": 5, "medium": 10, "high": 15}
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                java.util.Map<String, Integer> thresholds = mapper.readValue(riskThresholds, 
+                    new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Integer>>() {});
+                
+                Integer lowThreshold = thresholds.get("low");
+                Integer mediumThreshold = thresholds.get("medium");
+                Integer highThreshold = thresholds.get("high");
+                
+                if (lowThreshold != null && mediumThreshold != null && highThreshold != null) {
+                    if (totalScore >= highThreshold) {
+                        return Assessment.RiskLevel.HIGH;
+                    } else if (totalScore >= mediumThreshold) {
+                        return Assessment.RiskLevel.MEDIUM;
+                    } else if (totalScore >= lowThreshold) {
+                        return Assessment.RiskLevel.MEDIUM; // 达到low阈值算中风险
+                    } else {
+                        return Assessment.RiskLevel.LOW;
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("解析风险阈值失败: {}, 使用默认规则", e.getMessage());
+            }
         }
+        
+        // 如果没有配置阈值，使用基于百分比的默认规则
+        // 计算量表的最高可能分数
+        int maxPossibleScore = calculateMaxPossibleScore(scaleId);
+        if (maxPossibleScore > 0) {
+            double percentage = (double) totalScore / maxPossibleScore * 100;
+            if (percentage >= 70) {
+                return Assessment.RiskLevel.HIGH;
+            } else if (percentage >= 40) {
+                return Assessment.RiskLevel.MEDIUM;
+            } else {
+                return Assessment.RiskLevel.LOW;
+            }
+        }
+        
+        // 最后的兜底规则
+        return Assessment.RiskLevel.LOW;
+    }
+    
+    /**
+     * 计算量表的最高可能分数
+     */
+    private int calculateMaxPossibleScore(Long scaleId) {
+        LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Question::getScaleId, scaleId);
+        List<Question> questions = questionMapper.selectList(wrapper);
+        
+        int maxScore = 0;
+        for (Question question : questions) {
+            String options = question.getOptions();
+            if (options != null && !options.isEmpty()) {
+                try {
+                    com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                    java.util.List<java.util.Map<String, Object>> optionList = mapper.readValue(options,
+                        new com.fasterxml.jackson.core.type.TypeReference<java.util.List<java.util.Map<String, Object>>>() {});
+                    
+                    // 找出该题目选项中的最大分值
+                    int maxOptionValue = 0;
+                    for (java.util.Map<String, Object> opt : optionList) {
+                        Object value = opt.get("value");
+                        if (value instanceof Number) {
+                            maxOptionValue = Math.max(maxOptionValue, ((Number) value).intValue());
+                        }
+                    }
+                    maxScore += maxOptionValue;
+                } catch (Exception e) {
+                    // 解析失败，假设每题最高4分
+                    maxScore += 4;
+                }
+            }
+        }
+        
+        return maxScore;
     }
     
     private String getStatusText(Assessment.AssessmentStatus status) {

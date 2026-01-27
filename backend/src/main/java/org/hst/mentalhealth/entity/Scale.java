@@ -36,6 +36,7 @@ public class Scale {
     
     private String resultExplanation;
     
+    @TableField("risk_thresholds")
     private String riskThreshold;
     
     private Boolean isActive;
