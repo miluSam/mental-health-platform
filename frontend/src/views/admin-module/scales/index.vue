@@ -190,7 +190,8 @@ function handleImport() {
 }
 
 function downloadTemplate() {
-  window.open('/api/scale/import/template', '_blank');
+  // 使用代理路径下载模板
+  window.open('/proxy-default/scale/import/template', '_blank');
 }
 
 const beforeUpload: UploadProps['beforeUpload'] = (rawFile: UploadRawFile) => {
