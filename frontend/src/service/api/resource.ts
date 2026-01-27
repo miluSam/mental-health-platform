@@ -90,9 +90,9 @@ export function publishResource(id: number, publish: boolean, isTeacher = false)
 }
 
 /** 设置推荐 */
-export function setResourceFeatured(id: number, featured: boolean) {
+export function setResourceFeatured(id: number, featured: boolean, isTeacher = false) {
   return request<void>({
-    url: `/admin/resources/${id}/featured`,
+    url: isTeacher ? `/teacher/resources/${id}/featured` : `/admin/resources/${id}/featured`,
     method: 'post',
     params: { featured }
   });

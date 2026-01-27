@@ -56,6 +56,7 @@ declare namespace Api {
       answeredQuestions: number;
       progress: number;
       questions?: AssessmentQuestion[];
+      answers?: SavedAnswer[];
       savedAnswers?: SavedAnswer[];
     }
 
@@ -68,12 +69,15 @@ declare namespace Api {
       options?: string;
       dimensionId?: number;
       dimensionName?: string;
+      isRequired?: boolean;
     }
 
     /** 已保存的答案 */
     interface SavedAnswer {
       questionId: number;
-      answer: string;
+      answer?: string;
+      selectedOption?: number;
+      textAnswer?: string;
       score?: number;
     }
 
@@ -92,7 +96,9 @@ declare namespace Api {
     /** 答案项 */
     interface AnswerItem {
       questionId: number;
-      answer: string;
+      selectedOption?: number;
+      textAnswer?: string;
+      answer?: string;
       score?: number;
     }
   }

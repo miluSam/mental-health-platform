@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { fetchAllResources, createResource, updateResource, deleteResource, publishResource } from '@/service/api';
+import { fetchAllResources, createResource, updateResource, deleteResource, publishResource, setResourceFeatured } from '@/service/api';
 
 defineOptions({ name: 'TeacherResources' });
 
@@ -14,6 +14,7 @@ const pageSize = ref(10);
 // 筛选条件
 const filterType = ref('');
 const filterCategory = ref('');
+const filterPublished = ref<boolean | undefined>(undefined);
 
 // 编辑弹窗
 const dialogVisible = ref(false);
@@ -52,6 +53,7 @@ async function loadResources() {
     const { data, error } = await fetchAllResources({
       resourceType: filterType.value || undefined,
       category: filterCategory.value || undefined,
+      isPublished: filterPublished.value,
       page: currentPage.value,
       size: pageSize.value
     }, true); // isTeacher = true
@@ -144,6 +146,14 @@ async function handlePublish(row: Api.Resource.ResourceVO, publish: boolean) {
   }
 }
 
+async function handleFeatured(row: Api.Resource.ResourceVO, featured: boolean) {
+  const { error } = await setResourceFeatured(row.id, featured, true);
+  if (!error) {
+    ElMessage.success(featured ? '已设为推荐' : '已取消推荐');
+    loadResources();
+  }
+}
+
 function handlePageChange(page: number) {
   currentPage.value = page;
   loadResources();
@@ -170,6 +180,10 @@ onMounted(() => {
           <ElSelect v-model="filterCategory" placeholder="分类" clearable @change="loadResources" style="width: 120px">
             <ElOption v-for="c in categories" :key="c.value" :label="c.label" :value="c.value" />
           </ElSelect>
+          <ElSelect v-model="filterPublished" placeholder="发布状态" clearable @change="loadResources" style="width: 120px">
+            <ElOption label="已发布" :value="true" />
+            <ElOption label="未发布" :value="false" />
+          </ElSelect>
         </div>
         <ElButton type="primary" @click="handleAdd">
           <i class="i-carbon-add mr-1" />新增资源
@@ -183,6 +197,11 @@ onMounted(() => {
         <ElTableColumn label="浏览/点赞" width="100">
           <template #default="{ row }">
             {{ row.viewCount || 0 }} / {{ row.likeCount || 0 }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="推荐" width="80">
+          <template #default="{ row }">
+            <ElSwitch v-model="row.isFeatured" @change="handleFeatured(row, $event as boolean)" />
           </template>
         </ElTableColumn>
         <ElTableColumn label="发布" width="80">
@@ -239,6 +258,7 @@ onMounted(() => {
           <ElInput v-model="formData.tags" placeholder="多个标签用逗号分隔" />
         </ElFormItem>
         <ElFormItem label="设置">
+          <ElCheckbox v-model="formData.isFeatured">推荐</ElCheckbox>
           <ElCheckbox v-model="formData.isPublished">发布</ElCheckbox>
         </ElFormItem>
       </ElForm>

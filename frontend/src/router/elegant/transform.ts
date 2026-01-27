@@ -198,7 +198,7 @@ const routeMap: RouteMap = {
   "public-module_scales": "/public-module/scales",
   "student-module": "/student-module",
   "student-module_appointments": "/student-module/appointments",
-  "student-module_assessments": "/student-module/assessments",
+  "student-module_assessment-take": "/student-module/assessment-take/:id",
   "student-module_reports": "/student-module/reports",
   "teacher-module": "/teacher-module",
   "teacher-module_consultations": "/teacher-module/consultations",

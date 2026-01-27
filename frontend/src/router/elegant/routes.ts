@@ -252,14 +252,12 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
-        name: 'student-module_assessments',
-        path: '/student-module/assessments',
-        component: 'view.student-module_assessments',
+        name: 'student-module_assessment-take',
+        path: '/student-module/assessment-take/:id',
+        component: 'view.student-module_assessment-take',
         meta: {
-          title: 'student-module_assessments',
-          i18nKey: 'route.student-module_assessments',
-          icon: 'mdi:clipboard-text',
-          roles: ['ADMIN', 'STUDENT']
+          title: 'student-module_assessment-take',
+          i18nKey: 'route.student-module_assessment-take'
         }
       },
       {

@@ -6,6 +6,7 @@ import { fetchScaleList, deleteScale, setScalePublic, setScaleActive } from '@/s
 import { useTableOperate, useUIPaginatedTable, defaultTransform } from '@/hooks/common/table';
 import { request } from '@/service/request';
 import ScaleDrawer from './modules/scale-drawer.vue';
+import QuestionDrawer from './modules/question-drawer.vue';
 
 defineOptions({ name: 'AdminScaleManage' });
 
@@ -77,13 +78,16 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
     {
       prop: 'operate',
       label: '操作',
-      width: 260,
+      width: 320,
       align: 'center',
       fixed: 'right',
       formatter: row => (
         <div class="flex-center gap-4px">
           <ElButton type="primary" link size="small" onClick={() => handleEdit(row.id)}>
             编辑
+          </ElButton>
+          <ElButton type="info" link size="small" onClick={() => handleManageQuestions(row)}>
+            题目
           </ElButton>
           <ElButton
             type={row.isPublic ? 'warning' : 'success'}
@@ -122,6 +126,11 @@ const editingId = ref<number | null>(null);
 const importDialogVisible = ref(false);
 const uploading = ref(false);
 
+// 题目管理
+const questionDrawerVisible = ref(false);
+const currentScaleId = ref<number | null>(null);
+const currentScaleName = ref('');
+
 function handleAdd() {
   operateType.value = 'add';
   editingId.value = null;
@@ -132,6 +141,12 @@ function handleEdit(id: number) {
   operateType.value = 'edit';
   editingId.value = id;
   drawerVisible.value = true;
+}
+
+function handleManageQuestions(row: any) {
+  currentScaleId.value = row.id;
+  currentScaleName.value = row.name;
+  questionDrawerVisible.value = true;
 }
 
 async function handleDelete(id: number) {
@@ -199,24 +214,26 @@ const beforeUpload: UploadProps['beforeUpload'] = (rawFile: UploadRawFile) => {
 
 async function handleUpload(options: any) {
   uploading.value = true;
-  const formData = new FormData();
-  formData.append('file', options.file);
+  const uploadFormData = new FormData();
+  uploadFormData.append('file', options.file);
   
   try {
-    const response = await request.post('/scale/import/excel', formData, {
+    const { data, error } = await request<any>({
+      url: '/scale/import/excel',
+      method: 'post',
+      data: uploadFormData,
       headers: { 'Content-Type': 'multipart/form-data' }
     });
     
-    if (response.data?.code === 200) {
-      const result = response.data.data;
-      ElMessage.success(`导入成功！量表：${result.scaleName}，题目数：${result.totalQuestions}`);
+    if (!error && data) {
+      ElMessage.success(`导入成功！量表：${data.scaleName}，题目数：${data.totalQuestions}`);
       importDialogVisible.value = false;
       getData();
     } else {
-      ElMessage.error(response.data?.message || '导入失败');
+      ElMessage.error('导入失败');
     }
-  } catch (error: any) {
-    ElMessage.error(error.message || '导入失败');
+  } catch (err: any) {
+    ElMessage.error(err.message || '导入失败');
   } finally {
     uploading.value = false;
   }
@@ -340,6 +357,13 @@ async function handleUpload(options: any) {
         </div>
       </ElUpload>
     </ElDialog>
+    
+    <!-- 题目管理抽屉 -->
+    <QuestionDrawer 
+      v-model:visible="questionDrawerVisible" 
+      :scale-id="currentScaleId" 
+      :scale-name="currentScaleName" 
+    />
   </div>
 </template>
 

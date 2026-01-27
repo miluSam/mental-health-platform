@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import type { UploadProps, UploadRawFile } from 'element-plus';
 import { request } from '@/service/request';
+import QuestionDrawer from '@/views/admin-module/scales/modules/question-drawer.vue';
 
 defineOptions({ name: 'TeacherScales' });
 
@@ -30,6 +32,15 @@ const formData = ref({
   isPublic: true,
   isActive: true
 });
+
+// 导入相关
+const importDialogVisible = ref(false);
+const uploading = ref(false);
+
+// 题目管理
+const questionDrawerVisible = ref(false);
+const currentScaleId = ref<number | null>(null);
+const currentScaleName = ref('');
 
 const categories = [
   { label: '情绪评估', value: 'EMOTION' },
@@ -174,9 +185,70 @@ function handlePageChange(page: number) {
   loadScales();
 }
 
+function handleManageQuestions(row: Api.Admin.ScaleVO) {
+  currentScaleId.value = row.id;
+  currentScaleName.value = row.name;
+  questionDrawerVisible.value = true;
+}
+
 function getCategoryText(category: string) {
   const item = categories.find(c => c.value === category);
   return item?.label || category;
+}
+
+// 导入相关
+function handleImport() {
+  importDialogVisible.value = true;
+}
+
+function downloadTemplate() {
+  window.open('/api/scale/import/template', '_blank');
+}
+
+const beforeUpload: UploadProps['beforeUpload'] = (rawFile: UploadRawFile) => {
+  const isExcel = rawFile.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
+    || rawFile.type === 'application/vnd.ms-excel'
+    || rawFile.name.endsWith('.xlsx')
+    || rawFile.name.endsWith('.xls');
+  
+  if (!isExcel) {
+    ElMessage.error('只能上传Excel文件！');
+    return false;
+  }
+  
+  if (rawFile.size / 1024 / 1024 > 10) {
+    ElMessage.error('文件大小不能超过10MB！');
+    return false;
+  }
+  
+  return true;
+};
+
+async function handleUpload(options: any) {
+  uploading.value = true;
+  const uploadFormData = new FormData();
+  uploadFormData.append('file', options.file);
+  
+  try {
+    const { data, error } = await request<any>({
+      url: '/scale/import/excel',
+      method: 'post',
+      data: uploadFormData,
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    
+    if (!error && data) {
+      ElMessage.success(`导入成功！量表：${data.scaleName}，题目数：${data.totalQuestions}`);
+      importDialogVisible.value = false;
+      loadScales();
+    } else {
+      ElMessage.error('导入失败');
+    }
+  } catch (err: any) {
+    ElMessage.error(err.message || '导入失败');
+  } finally {
+    uploading.value = false;
+  }
 }
 
 onMounted(() => {
@@ -188,7 +260,7 @@ onMounted(() => {
   <div class="page-container">
     <div class="page-header">
       <h2 class="page-title">量表管理</h2>
-      <p class="page-desc">管理心理测评量表</p>
+      <p class="page-desc">管理心理测评量表，支持Excel导入</p>
     </div>
     
     <ElCard class="mt-4">
@@ -201,9 +273,14 @@ onMounted(() => {
             <template #prefix><i class="i-carbon-search" /></template>
           </ElInput>
         </div>
-        <ElButton type="primary" @click="handleAdd">
-          <i class="i-carbon-add mr-1" />新增量表
-        </ElButton>
+        <div class="flex gap-2">
+          <ElButton type="primary" @click="handleAdd">
+            <i class="i-carbon-add mr-1" />新增量表
+          </ElButton>
+          <ElButton type="success" @click="handleImport">
+            <i class="i-carbon-upload mr-1" />导入量表
+          </ElButton>
+        </div>
       </div>
       
       <ElTable :data="scales" v-loading="loading" stripe>
@@ -224,9 +301,10 @@ onMounted(() => {
             <ElSwitch v-model="row.isActive" @change="handleToggleActive(row)" />
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="150" fixed="right">
+        <ElTableColumn label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <ElButton type="primary" link @click="handleEdit(row)">编辑</ElButton>
+            <ElButton type="info" link @click="handleManageQuestions(row)">题目</ElButton>
             <ElButton type="danger" link @click="handleDelete(row)">删除</ElButton>
           </template>
         </ElTableColumn>
@@ -280,6 +358,52 @@ onMounted(() => {
         <ElButton type="primary" @click="handleSave" :loading="loading">保存</ElButton>
       </template>
     </ElDialog>
+    
+    <!-- 导入对话框 -->
+    <ElDialog v-model="importDialogVisible" title="导入量表" width="500px">
+      <div class="mb-16px">
+        <ElAlert type="info" :closable="false">
+          <template #title>
+            <div>
+              <p>请按照模板格式填写量表信息后上传Excel文件</p>
+              <p class="mt-8px">
+                <ElButton type="primary" link @click="downloadTemplate">
+                  <i class="i-carbon-download mr-1" />下载导入模板
+                </ElButton>
+              </p>
+            </div>
+          </template>
+        </ElAlert>
+      </div>
+      
+      <ElUpload
+        class="upload-demo"
+        drag
+        :auto-upload="true"
+        :show-file-list="false"
+        :before-upload="beforeUpload"
+        :http-request="handleUpload"
+        accept=".xlsx,.xls"
+      >
+        <div class="el-upload__text" v-if="!uploading">
+          <i class="i-carbon-document-import text-40px text-green-500 mb-8px" />
+          <div>将文件拖到此处，或<em>点击上传</em></div>
+          <div class="el-upload__tip">只能上传xlsx/xls文件，且不超过10MB</div>
+        </div>
+        <div v-else class="flex flex-col items-center">
+          <i class="i-carbon-circle-dash text-40px text-blue-500 animate-spin mb-8px" />
+          <div>正在导入...</div>
+        </div>
+      </ElUpload>
+    </ElDialog>
+    
+    <!-- 题目管理抽屉 -->
+    <QuestionDrawer 
+      v-model:visible="questionDrawerVisible" 
+      :scale-id="currentScaleId" 
+      :scale-name="currentScaleName"
+      api-prefix="/teacher/scales"
+    />
   </div>
 </template>
 
