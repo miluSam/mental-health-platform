@@ -71,9 +71,9 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
         task.setScaleId(request.getScaleId());
         task.setCreatedBy(teacherId);
         task.setTargetType(parseTargetType(request.getTargetType()));
-        task.setTargetCriteria(request.getTargetCriteria());
+        task.setTargetValue(request.getTargetValue() != null ? request.getTargetValue() : request.getTargetCriteria());
         task.setStartTime(request.getStartTime());
-        task.setEndTime(request.getEndTime());
+        task.setEndTime(request.getDeadline() != null ? request.getDeadline() : request.getEndTime());
         task.setDescription(request.getDescription());
         task.setStatus(GroupAssessmentTask.TaskStatus.DRAFT);
         task.setTotalTarget(0);
@@ -296,12 +296,15 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
         vo.setScaleId(task.getScaleId());
         vo.setTargetType(task.getTargetType() != null ? task.getTargetType().name() : null);
         vo.setTargetTypeText(getTargetTypeText(task.getTargetType()));
-        vo.setTargetCriteria(task.getTargetCriteria());
+        vo.setTargetValue(task.getTargetValue());
+        vo.setTargetCriteria(task.getTargetCriteria() != null ? task.getTargetCriteria() : task.getTargetValue());
         vo.setStartTime(task.getStartTime());
+        vo.setDeadline(task.getEndTime());
         vo.setEndTime(task.getEndTime());
         vo.setDescription(task.getDescription());
         vo.setStatus(task.getStatus() != null ? task.getStatus().name() : null);
         vo.setStatusText(getTaskStatusText(task.getStatus()));
+        vo.setTargetCount(task.getTotalTarget());
         vo.setTotalTarget(task.getTotalTarget());
         vo.setCompletedCount(task.getCompletedCount());
         vo.setCreatedTime(task.getCreatedTime());
@@ -328,19 +331,19 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
     private List<Student> findTargetStudents(GroupAssessmentTask task) {
         LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<>();
         
-        if (task.getTargetType() != null && task.getTargetCriteria() != null) {
+        if (task.getTargetType() != null && task.getTargetValue() != null) {
             switch (task.getTargetType()) {
                 case GRADE:
-                    wrapper.eq(Student::getGrade, task.getTargetCriteria());
+                    wrapper.eq(Student::getGrade, task.getTargetValue());
                     break;
                 case MAJOR:
-                    wrapper.eq(Student::getMajor, task.getTargetCriteria());
+                    wrapper.eq(Student::getMajor, task.getTargetValue());
                     break;
                 case COLLEGE:
-                    wrapper.eq(Student::getCollege, task.getTargetCriteria());
+                    wrapper.eq(Student::getCollege, task.getTargetValue());
                     break;
                 case CLASS:
-                    wrapper.eq(Student::getClassName, task.getTargetCriteria());
+                    wrapper.eq(Student::getClassName, task.getTargetValue());
                     break;
                 case ALL:
                 default:

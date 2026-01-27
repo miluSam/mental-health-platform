@@ -211,6 +211,20 @@ public class ScaleServiceImpl implements ScaleService {
         return scaleMapper.selectCount(wrapper);
     }
     
+    @Override
+    public List<Map<String, Object>> getScaleOptions() {
+        LambdaQueryWrapper<Scale> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Scale::getIsActive, true)
+               .orderByAsc(Scale::getName);
+        List<Scale> scales = scaleMapper.selectList(wrapper);
+        return scales.stream().map(s -> {
+            Map<String, Object> map = new java.util.HashMap<>();
+            map.put("id", s.getId());
+            map.put("name", s.getName());
+            return map;
+        }).collect(Collectors.toList());
+    }
+    
     private ScaleVO convertToSimpleVO(Scale scale) {
         ScaleVO vo = new ScaleVO();
         vo.setId(scale.getId());

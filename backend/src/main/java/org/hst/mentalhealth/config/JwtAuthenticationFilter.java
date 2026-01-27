@@ -34,6 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, 
                                     FilterChain filterChain) throws ServletException, IOException {
+        // 跳过WebSocket握手请求
+        String upgradeHeader = request.getHeader("Upgrade");
+        String requestUri = request.getRequestURI();
+        if ("websocket".equalsIgnoreCase(upgradeHeader) || requestUri.startsWith("/ws")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        
         String token = extractToken(request);
         
         if (StringUtils.hasText(token)) {

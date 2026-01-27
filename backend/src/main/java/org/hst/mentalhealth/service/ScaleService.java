@@ -50,4 +50,9 @@ public interface ScaleService {
      * 统计量表数量
      */
     Long countScales(Boolean isActive);
+    
+    /**
+     * 获取量表选项列表（用于下拉选择）
+     */
+    java.util.List<java.util.Map<String, Object>> getScaleOptions();
 }

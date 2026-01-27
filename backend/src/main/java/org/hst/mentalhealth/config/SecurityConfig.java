@@ -67,6 +67,8 @@ public class SecurityConfig {
                 .requestMatchers("/static/**", "/public/**").permitAll()
                 // 允许Swagger文档
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // WebSocket端点 - 必须放在前面
+                .requestMatchers("/ws", "/ws/**").permitAll()
                 // 用户个人中心 - 所有已认证用户可以访问
                 .requestMatchers("/user/**").authenticated()
                 // 管理员接口 - 只有ADMIN角色可以访问
@@ -76,7 +78,7 @@ public class SecurityConfig {
                 // 学生接口 - ADMIN、TEACHER和STUDENT可以访问
                 .requestMatchers("/student/**").hasAnyRole("ADMIN", "TEACHER", "STUDENT")
                 // 公共接口 - 所有已认证用户可以访问
-                .requestMatchers("/scales/**", "/resources/**", "/help-contacts/**").authenticated()
+                .requestMatchers("/scales/**", "/resources/**", "/help-contacts/**", "/chat/**").authenticated()
                 // 消息通知 - 所有已认证用户可以访问
                 .requestMatchers("/messages/**").authenticated()
                 // 其他请求需要认证

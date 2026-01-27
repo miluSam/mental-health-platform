@@ -135,4 +135,17 @@ public class TeacherScaleController {
             return Result.error(e.getMessage());
         }
     }
+    
+    /**
+     * 获取量表选项列表（用于下拉选择）
+     */
+    @GetMapping("/options")
+    public Result<?> getScaleOptions() {
+        try {
+            return Result.success(scaleService.getScaleOptions());
+        } catch (Exception e) {
+            log.error("获取量表选项失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
 }

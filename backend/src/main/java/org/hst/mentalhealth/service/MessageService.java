@@ -17,6 +17,8 @@ public interface MessageService {
     
     void sendSystemMessage(Long receiverId, String title, String content);
     
+    void sendSystemMessage(Long receiverId, String title, String content, String messageType);
+    
     void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId);
     
     void sendReportNotification(Long receiverId, String scaleName, Long reportId);

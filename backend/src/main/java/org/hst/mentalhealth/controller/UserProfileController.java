@@ -4,9 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.common.Result;
 import org.hst.mentalhealth.dto.*;
-import org.hst.mentalhealth.entity.User;
 import org.hst.mentalhealth.service.UserProfileService;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -27,9 +26,10 @@ public class UserProfileController {
      * 获取当前用户个人信息
      */
     @GetMapping("/profile")
-    public Result<UserProfileVO> getProfile(@AuthenticationPrincipal User user) {
+    public Result<UserProfileVO> getProfile(Authentication authentication) {
         try {
-            UserProfileVO profile = userProfileService.getProfile(user.getId());
+            Long userId = Long.parseLong(authentication.getName());
+            UserProfileVO profile = userProfileService.getProfile(userId);
             return Result.success(profile);
         } catch (Exception e) {
             log.error("获取个人信息失败: {}", e.getMessage());
@@ -41,10 +41,11 @@ public class UserProfileController {
      * 更新个人信息
      */
     @PutMapping("/profile")
-    public Result<String> updateProfile(@AuthenticationPrincipal User user,
+    public Result<String> updateProfile(Authentication authentication,
                                         @RequestBody UserProfileRequest request) {
         try {
-            userProfileService.updateProfile(user.getId(), request);
+            Long userId = Long.parseLong(authentication.getName());
+            userProfileService.updateProfile(userId, request);
             return Result.success("个人信息更新成功");
         } catch (Exception e) {
             log.error("更新个人信息失败: {}", e.getMessage());
@@ -56,10 +57,11 @@ public class UserProfileController {
      * 修改密码
      */
     @PostMapping("/password")
-    public Result<String> changePassword(@AuthenticationPrincipal User user,
+    public Result<String> changePassword(Authentication authentication,
                                          @Valid @RequestBody ChangePasswordRequest request) {
         try {
-            userProfileService.changePassword(user.getId(), request);
+            Long userId = Long.parseLong(authentication.getName());
+            userProfileService.changePassword(userId, request);
             return Result.success("密码修改成功");
         } catch (Exception e) {
             log.error("修改密码失败: {}", e.getMessage());
@@ -71,9 +73,10 @@ public class UserProfileController {
      * 获取测评历史
      */
     @GetMapping("/assessments/history")
-    public Result<List<AssessmentHistoryVO>> getAssessmentHistory(@AuthenticationPrincipal User user) {
+    public Result<List<AssessmentHistoryVO>> getAssessmentHistory(Authentication authentication) {
         try {
-            List<AssessmentHistoryVO> history = userProfileService.getAssessmentHistory(user.getId());
+            Long userId = Long.parseLong(authentication.getName());
+            List<AssessmentHistoryVO> history = userProfileService.getAssessmentHistory(userId);
             return Result.success(history);
         } catch (Exception e) {
             log.error("获取测评历史失败: {}", e.getMessage());
@@ -85,9 +88,10 @@ public class UserProfileController {
      * 获取干预记录
      */
     @GetMapping("/interventions")
-    public Result<List<InterventionRecordVO>> getInterventionRecords(@AuthenticationPrincipal User user) {
+    public Result<List<InterventionRecordVO>> getInterventionRecords(Authentication authentication) {
         try {
-            List<InterventionRecordVO> records = userProfileService.getInterventionRecords(user.getId());
+            Long userId = Long.parseLong(authentication.getName());
+            List<InterventionRecordVO> records = userProfileService.getInterventionRecords(userId);
             return Result.success(records);
         } catch (Exception e) {
             log.error("获取干预记录失败: {}", e.getMessage());
