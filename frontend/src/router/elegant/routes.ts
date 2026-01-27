@@ -96,6 +96,33 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'appointments',
+    path: '/appointments',
+    component: 'layout.base$view.appointments',
+    meta: {
+      title: 'appointments',
+      i18nKey: 'route.appointments'
+    }
+  },
+  {
+    name: 'assessments',
+    path: '/assessments',
+    component: 'layout.base$view.assessments',
+    meta: {
+      title: 'assessments',
+      i18nKey: 'route.assessments'
+    }
+  },
+  {
+    name: 'focus-students',
+    path: '/focus-students',
+    component: 'layout.base$view.focus-students',
+    meta: {
+      title: 'focus-students',
+      i18nKey: 'route.focus-students'
+    }
+  },
+  {
     name: 'function',
     path: '/function',
     component: 'layout.base',
@@ -212,6 +239,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       }
     ]
+  },
+  {
+    name: 'group-stats',
+    path: '/group-stats',
+    component: 'layout.base$view.group-stats',
+    meta: {
+      title: 'group-stats',
+      i18nKey: 'route.group-stats'
+    }
   },
   {
     name: 'home',
@@ -624,11 +660,29 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'reports',
+    path: '/reports',
+    component: 'layout.base$view.reports',
+    meta: {
+      title: 'reports',
+      i18nKey: 'route.reports'
+    }
+  },
+  {
+    name: 'students',
+    path: '/students',
+    component: 'layout.base$view.students',
+    meta: {
+      title: 'students',
+      i18nKey: 'route.students'
+    }
+  },
+  {
     name: 'user-center',
     path: '/user-center',
     component: 'layout.base$view.user-center',
     meta: {
-      title: 'user-center',
+      title: '个人中心',
       i18nKey: 'route.user-center',
       hideInMenu: true
     }
