@@ -36,7 +36,10 @@ public class TeacherStudentServiceImpl implements TeacherStudentService {
     public PageResult<TeacherStudentVO> getStudentList(Long teacherId, String keyword, String grade,
             String className, String riskLevel, Integer page, Integer size) {
         
-        // 构建学生查询条件
+        // 获取关注列表
+        Map<Long, FocusStudent> focusMap = getFocusMap(teacherId);
+        
+        // 先查询所有符合基本条件的学生，再进行关键词和风险等级过滤
         LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<>();
         
         if (StringUtils.hasText(grade)) {
@@ -46,14 +49,12 @@ public class TeacherStudentServiceImpl implements TeacherStudentService {
             wrapper.eq(Student::getClassName, className);
         }
         
-        Page<Student> pageParam = new Page<>(page, size);
-        Page<Student> studentPage = studentMapper.selectPage(pageParam, wrapper);
+        // 查询所有符合条件的学生（不分页）
+        List<Student> allStudents = studentMapper.selectList(wrapper);
         
-        // 获取关注列表
-        Map<Long, FocusStudent> focusMap = getFocusMap(teacherId);
-        
-        List<TeacherStudentVO> voList = new ArrayList<>();
-        for (Student student : studentPage.getRecords()) {
+        // 过滤并转换
+        List<TeacherStudentVO> filteredList = new ArrayList<>();
+        for (Student student : allStudents) {
             User user = userMapper.selectById(student.getUserId());
             if (user == null) continue;
             
@@ -72,10 +73,20 @@ public class TeacherStudentServiceImpl implements TeacherStudentService {
                 continue;
             }
             
-            voList.add(vo);
+            filteredList.add(vo);
         }
         
-        return PageResult.of(studentPage, voList);
+        // 手动分页
+        long total = filteredList.size();
+        int fromIndex = (page - 1) * size;
+        int toIndex = Math.min(fromIndex + size, (int) total);
+        
+        List<TeacherStudentVO> pagedList = fromIndex < total 
+                ? filteredList.subList(fromIndex, toIndex) 
+                : new ArrayList<>();
+        
+        long pages = (total + size - 1) / size;
+        return new PageResult<>(total, pages, (long) page, (long) size, pagedList);
     }
     
     @Override
