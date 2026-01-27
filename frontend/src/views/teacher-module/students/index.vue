@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { fetchStudentList, fetchStudentAssessments, addFocusStudent, removeFocusStudent, sendMessageToStudent } from '@/service/api/teacher';
+import { fetchStudentList, fetchStudentAssessments, addFocusStudent, removeFocusStudent } from '@/service/api/teacher';
 
 defineOptions({ name: 'StudentList' });
 
+const router = useRouter();
 const loading = ref(false);
 const searchForm = ref({
   keyword: '',
@@ -30,15 +32,6 @@ const focusForm = ref({
   focusReason: '',
   riskLevel: 'MEDIUM',
   notes: ''
-});
-
-// 发送消息弹窗
-const messageDialogVisible = ref(false);
-const messageForm = ref({
-  studentId: 0,
-  studentName: '',
-  title: '',
-  content: ''
 });
 
 const riskLevelMap: Record<string, { label: string; type: any }> = {
@@ -154,34 +147,13 @@ async function handleRemoveFocus(row: Api.Teacher.StudentInfo) {
   }
 }
 
-function handleShowMessageDialog(row: Api.Teacher.StudentInfo) {
-  messageForm.value = {
-    studentId: row.id,
-    studentName: row.name,
-    title: '',
-    content: ''
-  };
-  messageDialogVisible.value = true;
-}
-
-async function handleSendMessage() {
-  if (!messageForm.value.title || !messageForm.value.content) {
-    ElMessage.warning('请填写消息标题和内容');
-    return;
-  }
-  loading.value = true;
-  try {
-    const { error } = await sendMessageToStudent(messageForm.value.studentId, {
-      title: messageForm.value.title,
-      content: messageForm.value.content
-    });
-    if (!error) {
-      ElMessage.success('消息发送成功');
-      messageDialogVisible.value = false;
-    }
-  } finally {
-    loading.value = false;
-  }
+// 跳转到私信页面与学生聊天
+function handleGoToChat(row: Api.Teacher.StudentInfo) {
+  // 跳转到私信页面，可以带上学生ID作为参数
+  router.push({
+    path: '/public-module/chat',
+    query: { userId: row.id, userName: row.name }
+  });
 }
 
 function handlePageChange(page: number) {
@@ -253,15 +225,15 @@ onMounted(() => {
         </div>
       </template>
       
-      <ElTable :data="students" stripe>
-        <ElTableColumn prop="studentNo" label="学号" width="120" />
-        <ElTableColumn prop="name" label="姓名" width="100" />
-        <ElTableColumn prop="gender" label="性别" width="80" />
-        <ElTableColumn label="班级" width="150">
+      <ElTable :data="students" stripe style="width: 100%">
+        <ElTableColumn prop="studentNo" label="学号" min-width="120" />
+        <ElTableColumn prop="name" label="姓名" min-width="80" />
+        <ElTableColumn prop="gender" label="性别" width="60" />
+        <ElTableColumn label="班级" min-width="140">
           <template #default="{ row }">{{ row.grade }} {{ row.className }}</template>
         </ElTableColumn>
-        <ElTableColumn prop="phone" label="联系电话" width="130" />
-        <ElTableColumn label="最近测评" width="200">
+        <ElTableColumn prop="phone" label="联系电话" min-width="120" />
+        <ElTableColumn label="最近测评" min-width="160">
           <template #default="{ row }">
             <div v-if="row.latestScaleName" class="text-sm">
               <div>{{ row.latestScaleName }}</div>
@@ -270,38 +242,30 @@ onMounted(() => {
             <span v-else class="text-gray-400">暂无</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="风险等级" width="120">
+        <ElTableColumn label="风险等级" width="100" align="center">
           <template #default="{ row }">
-            <ElTag v-if="row.riskLevel" :type="getRiskInfo(row.riskLevel).type">
+            <ElTag v-if="row.riskLevel" :type="getRiskInfo(row.riskLevel).type" size="small">
               {{ row.riskLevelText || getRiskInfo(row.riskLevel).label }}
             </ElTag>
             <span v-else class="text-gray-400">-</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="latestScore" label="总分" width="80" />
-        <ElTableColumn label="关注状态" width="100">
+        <ElTableColumn prop="latestScore" label="总分" width="70" align="center" />
+        <ElTableColumn label="关注" width="80" align="center">
           <template #default="{ row }">
-            <ElTag v-if="row.isFocused" type="warning">
-              <i class="i-carbon-star-filled" />重点关注
+            <ElTag v-if="row.isFocused" type="warning" size="small">
+              <i class="i-carbon-star-filled" />关注
             </ElTag>
             <span v-else class="text-gray-400">-</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="320" fixed="right">
+        <ElTableColumn label="操作" width="240" fixed="right">
           <template #default="{ row }">
-            <ElSpace>
-              <ElButton type="primary" link @click="handleViewDetail(row)">详情</ElButton>
-              <ElButton type="info" link @click="handleViewAssessments(row)">测评记录</ElButton>
-              <ElButton type="success" link @click="handleShowMessageDialog(row)">
-                <i class="i-carbon-send-alt" />发消息
-              </ElButton>
-              <ElButton v-if="row.isFocused" type="warning" link @click="handleRemoveFocus(row)">
-                <i class="i-carbon-star-filled" />取消关注
-              </ElButton>
-              <ElButton v-else link @click="handleShowFocusDialog(row)">
-                <i class="i-carbon-star" />重点关注
-              </ElButton>
-            </ElSpace>
+            <ElButton type="primary" link size="small" @click="handleViewDetail(row)">详情</ElButton>
+            <ElButton type="info" link size="small" @click="handleViewAssessments(row)">测评</ElButton>
+            <ElButton type="success" link size="small" @click="handleGoToChat(row)">私信</ElButton>
+            <ElButton v-if="row.isFocused" type="warning" link size="small" @click="handleRemoveFocus(row)">取消关注</ElButton>
+            <ElButton v-else link size="small" @click="handleShowFocusDialog(row)">关注</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -386,31 +350,17 @@ onMounted(() => {
         <ElButton type="primary" @click="handleAddFocus" :loading="loading">确定</ElButton>
       </template>
     </ElDialog>
-    
-    <!-- 发送消息弹窗 -->
-    <ElDialog v-model="messageDialogVisible" :title="`向 ${messageForm.studentName} 发送消息`" width="500px">
-      <ElForm :model="messageForm" label-width="80px">
-        <ElFormItem label="消息标题" required>
-          <ElInput v-model="messageForm.title" placeholder="请输入消息标题" maxlength="50" show-word-limit />
-        </ElFormItem>
-        <ElFormItem label="消息内容" required>
-          <ElInput v-model="messageForm.content" type="textarea" :rows="5" placeholder="请输入消息内容，如心理健康建议、干预指导等" maxlength="500" show-word-limit />
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <ElButton @click="messageDialogVisible = false">取消</ElButton>
-        <ElButton type="primary" @click="handleSendMessage" :loading="loading">
-          <i class="i-carbon-send-alt mr-1" />发送
-        </ElButton>
-      </template>
-    </ElDialog>
   </div>
 </template>
 
 <style scoped>
-.page-container { padding: 20px; }
-.page-header { margin-bottom: 20px; }
-.page-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+.page-container { 
+  padding: 16px; 
+  width: 100%;
+  box-sizing: border-box;
+}
+.page-header { margin-bottom: 16px; }
+.page-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
 .page-desc { color: #666; font-size: 14px; }
 .student-detail { }
 .info-section { margin-bottom: 24px; }
@@ -422,4 +372,12 @@ onMounted(() => {
 .stat-item { text-align: center; }
 .stat-value { font-size: 32px; font-weight: bold; }
 .stat-label { font-size: 14px; color: #666; }
+
+:deep(.el-card) {
+  width: 100%;
+}
+
+:deep(.el-table) {
+  width: 100% !important;
+}
 </style>

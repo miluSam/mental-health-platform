@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { fetchConversations, fetchChatHistory, sendChatMessage, markChatAsRead, searchChatUsers } from '@/service/api';
 import { useAuthStore } from '@/store/modules/auth';
+import { useChatStore } from '@/store/modules/chat';
 import { localStg } from '@/utils/storage';
 import { Client } from '@stomp/stompjs';
 
 defineOptions({ name: 'ChatPage' });
 
+const route = useRoute();
 const authStore = useAuthStore();
+const chatStore = useChatStore();
 const loading = ref(false);
 const conversations = ref<Api.Chat.ConversationVO[]>([]);
 const currentPartner = ref<Api.Chat.ConversationVO | null>(null);
@@ -47,11 +51,41 @@ async function loadConversations() {
   }
 }
 
+// 从URL参数打开指定用户的会话
+async function openChatFromParams() {
+  const userId = route.query.userId;
+  const userName = route.query.userName as string;
+  
+  if (userId) {
+    const targetId = Number(userId);
+    // 先检查是否已有会话
+    const existing = conversations.value.find(c => c.id === targetId);
+    if (existing) {
+      selectConversation(existing);
+    } else if (userName) {
+      // 创建新会话
+      const newConv: Api.Chat.ConversationVO = {
+        id: targetId,
+        name: userName,
+        userType: 'STUDENT',
+        lastMessage: '',
+        unreadCount: 0
+      };
+      conversations.value.unshift(newConv);
+      selectConversation(newConv);
+    }
+  }
+}
+
 // 选择会话
 async function selectConversation(conv: Api.Chat.ConversationVO) {
   currentPartner.value = conv;
   await loadChatHistory();
   await markChatAsRead(conv.id);
+  // 更新全局未读数
+  if (conv.unreadCount && conv.unreadCount > 0) {
+    chatStore.decrementUnread(conv.unreadCount);
+  }
   conv.unreadCount = 0;
 }
 
@@ -250,7 +284,7 @@ function handleIncomingMessage(chatMessage: Api.Chat.ChatMessageVO) {
     scrollToBottom();
     markChatAsRead(chatMessage.senderId);
   } else {
-    // 不是当前聊天对象，更新会话列表
+    // 不是当前聊天对象，更新会话列表和全局未读数
     const conv = conversations.value.find(c => c.id === chatMessage.senderId);
     if (conv) {
       conv.unreadCount = (conv.unreadCount || 0) + 1;
@@ -259,6 +293,8 @@ function handleIncomingMessage(chatMessage: Api.Chat.ChatMessageVO) {
     } else {
       loadConversations();
     }
+    // 更新全局未读数
+    chatStore.incrementUnread();
   }
 }
 
@@ -285,8 +321,9 @@ function stopPolling() {
   }
 }
 
-onMounted(() => {
-  loadConversations();
+onMounted(async () => {
+  await loadConversations();
+  await openChatFromParams();
   initWebSocket();
 });
 

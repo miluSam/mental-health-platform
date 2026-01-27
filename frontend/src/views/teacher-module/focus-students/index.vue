@@ -169,7 +169,7 @@ onMounted(() => {
             <div class="flex items-start justify-between">
               <div class="student-info">
                 <div class="flex items-center gap-3">
-                  <ElAvatar :size="50"><i class="i-carbon-user-avatar text-3xl" /></ElAvatar>
+                  <ElAvatar :size="50">{{ student.name?.charAt(0) }}</ElAvatar>
                   <div>
                     <div class="student-name">{{ student.name }}</div>
                     <div class="student-meta">{{ student.studentNo }} · {{ student.grade }} {{ student.className }}</div>

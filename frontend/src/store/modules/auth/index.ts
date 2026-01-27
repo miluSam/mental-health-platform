@@ -9,6 +9,7 @@ import { SetupStoreId } from '@/enum';
 import { $t } from '@/locales';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
+import { useChatStore } from '../chat';
 import { clearAuthStorage, getToken, getUserInfo } from './shared';
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
@@ -120,6 +121,10 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
           await redirectFromLogin(needRedirect);
 
+          // 登录成功后加载未读消息数
+          const chatStore = useChatStore();
+          chatStore.loadUnreadCount();
+
           window.$notification?.success({
             title: $t('page.login.common.loginSuccess'),
             message: $t('page.login.common.welcomeBack', { userName: userInfo.realName }),
@@ -223,6 +228,10 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       // 如果有 token 和用户信息，恢复登录状态
       Object.assign(userInfo, savedUserInfo);
       token.value = hasToken;
+      
+      // 恢复登录状态后加载未读消息数
+      const chatStore = useChatStore();
+      chatStore.loadUnreadCount();
     } else if (hasToken && !savedUserInfo) {
       // 如果有 token 但没有用户信息，清除登录状态
       resetStore();

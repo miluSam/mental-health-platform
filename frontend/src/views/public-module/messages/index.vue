@@ -19,12 +19,10 @@ interface Message {
 
 const messages = ref<Message[]>([]);
 
+// 简化消息类型，移除可被私信替代的类型
 const typeMap: Record<string, { label: string; icon: string; color: string }> = {
   assessment: { label: '测评提醒', icon: 'i-carbon-document', color: '#409eff' },
   report: { label: '报告通知', icon: 'i-carbon-chart-bar', color: '#67c23a' },
-  appointment: { label: '预约消息', icon: 'i-carbon-calendar', color: '#e6a23c' },
-  intervention: { label: '教师指导', icon: 'i-carbon-user-speaker', color: '#f56c6c' },
-  activity: { label: '活动通知', icon: 'i-carbon-events', color: '#909399' },
   system: { label: '系统通知', icon: 'i-carbon-information', color: '#909399' }
 };
 
@@ -47,7 +45,8 @@ async function loadMessages() {
   try {
     const { data, error } = await fetchMessages();
     if (!error && data) {
-      messages.value = data;
+      // 过滤掉可被私信替代的消息类型
+      messages.value = data.filter((m: Message) => ['assessment', 'report', 'system'].includes(m.type));
     }
   } finally {
     loading.value = false;
@@ -97,7 +96,7 @@ onMounted(() => {
   <div class="page-container" v-loading="loading">
     <div class="page-header">
       <h2 class="page-title">消息通知</h2>
-      <p class="page-desc">查看系统通知、测评提醒和教师指导消息</p>
+      <p class="page-desc">查看系统通知、测评提醒等消息（私人消息请前往私信页面）</p>
     </div>
     
     <ElCard class="mt-4">
@@ -113,9 +112,7 @@ onMounted(() => {
             <ElTabPane label="未读消息" name="unread" />
             <ElTabPane label="测评提醒" name="assessment" />
             <ElTabPane label="报告通知" name="report" />
-            <ElTabPane label="预约消息" name="appointment" />
-            <ElTabPane label="教师指导" name="intervention" />
-            <ElTabPane label="活动通知" name="activity" />
+            <ElTabPane label="系统通知" name="system" />
           </ElTabs>
           <ElButton v-if="unreadCount > 0" type="primary" @click="handleMarkAllRead">
             全部标记已读
