@@ -1,5 +1,6 @@
 package org.hst.mentalhealth.service;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,4 +42,14 @@ public interface DataManageService {
      * 恢复数据库
      */
     void restoreDatabase(String backupFile);
+    
+    /**
+     * 获取备份文件列表
+     */
+    List<Map<String, Object>> getBackupFiles();
+    
+    /**
+     * 删除备份文件
+     */
+    void deleteBackupFile(String backupFileName);
 }

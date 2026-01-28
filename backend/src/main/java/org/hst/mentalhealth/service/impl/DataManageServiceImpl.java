@@ -2,6 +2,7 @@ package org.hst.mentalhealth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.entity.Assessment;
 import org.hst.mentalhealth.entity.Student;
 import org.hst.mentalhealth.entity.User;
@@ -9,8 +10,15 @@ import org.hst.mentalhealth.mapper.AssessmentMapper;
 import org.hst.mentalhealth.mapper.StudentMapper;
 import org.hst.mentalhealth.mapper.UserMapper;
 import org.hst.mentalhealth.service.DataManageService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -19,6 +27,7 @@ import java.util.stream.Collectors;
 /**
  * 数据管理服务实现
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DataManageServiceImpl implements DataManageService {
@@ -26,6 +35,18 @@ public class DataManageServiceImpl implements DataManageService {
     private final AssessmentMapper assessmentMapper;
     private final StudentMapper studentMapper;
     private final UserMapper userMapper;
+    
+    @Value("${backup.dir:backups}")
+    private String backupDir;
+    
+    @Value("${spring.datasource.url}")
+    private String datasourceUrl;
+    
+    @Value("${spring.datasource.username}")
+    private String dbUsername;
+    
+    @Value("${spring.datasource.password}")
+    private String dbPassword;
     
     @Override
     public Map<String, Object> getOverallMentalHealthStatus() {
@@ -219,19 +240,164 @@ public class DataManageServiceImpl implements DataManageService {
     
     @Override
     public String backupDatabase() {
-        // 实际项目中应该调用数据库备份命令或使用专业备份工具
-        String backupFileName = "backup_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".sql";
-        // 这里只是模拟，实际需要执行mysqldump等命令
-        return backupFileName;
+        try {
+            // 确保备份目录存在
+            Path backupPath = Paths.get(backupDir);
+            if (!Files.exists(backupPath)) {
+                Files.createDirectories(backupPath);
+                log.info("创建备份目录: {}", backupPath.toAbsolutePath());
+            }
+            
+            // 生成备份文件名
+            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            String backupFileName = "backup_" + timestamp + ".sql";
+            Path backupFile = backupPath.resolve(backupFileName);
+            
+            // 从数据库URL中提取数据库名
+            String dbName = extractDatabaseName(datasourceUrl);
+            String host = extractHost(datasourceUrl);
+            String port = extractPort(datasourceUrl);
+            
+            // 构建mysqldump命令
+            List<String> command = new ArrayList<>();
+            command.add("mysqldump");
+            command.add("-h" + host);
+            command.add("-P" + port);
+            command.add("-u" + dbUsername);
+            if (dbPassword != null && !dbPassword.isEmpty()) {
+                command.add("-p" + dbPassword);
+            }
+            command.add("--single-transaction");
+            command.add("--routines");
+            command.add("--triggers");
+            command.add("--result-file=" + backupFile.toAbsolutePath());
+            command.add(dbName);
+            
+            log.info("执行数据库备份命令...");
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.redirectErrorStream(true);
+            Process process = pb.start();
+            
+            // 读取输出
+            StringBuilder output = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    output.append(line).append("\n");
+                }
+            }
+            
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                log.error("数据库备份失败，退出码: {}, 输出: {}", exitCode, output);
+                throw new RuntimeException("数据库备份失败: " + output);
+            }
+            
+            log.info("数据库备份成功: {}", backupFile.toAbsolutePath());
+            return backupFileName;
+            
+        } catch (Exception e) {
+            log.error("数据库备份异常: {}", e.getMessage(), e);
+            throw new RuntimeException("数据库备份失败: " + e.getMessage());
+        }
     }
     
     @Override
-    public void restoreDatabase(String backupFile) {
-        // 实际项目中应该调用数据库恢复命令
-        // 这里只是模拟
-        if (backupFile == null || backupFile.isEmpty()) {
-            throw new RuntimeException("备份文件不能为空");
+    public void restoreDatabase(String backupFileName) {
+        if (backupFileName == null || backupFileName.isEmpty()) {
+            throw new RuntimeException("备份文件名不能为空");
         }
+        
+        try {
+            Path backupFile = Paths.get(backupDir, backupFileName);
+            if (!Files.exists(backupFile)) {
+                throw new RuntimeException("备份文件不存在: " + backupFileName);
+            }
+            
+            // 从数据库URL中提取数据库名
+            String dbName = extractDatabaseName(datasourceUrl);
+            String host = extractHost(datasourceUrl);
+            String port = extractPort(datasourceUrl);
+            
+            // 构建mysql恢复命令
+            List<String> command = new ArrayList<>();
+            command.add("mysql");
+            command.add("-h" + host);
+            command.add("-P" + port);
+            command.add("-u" + dbUsername);
+            if (dbPassword != null && !dbPassword.isEmpty()) {
+                command.add("-p" + dbPassword);
+            }
+            command.add(dbName);
+            command.add("-e");
+            command.add("source " + backupFile.toAbsolutePath());
+            
+            log.info("执行数据库恢复命令...");
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.redirectErrorStream(true);
+            Process process = pb.start();
+            
+            // 读取输出
+            StringBuilder output = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    output.append(line).append("\n");
+                }
+            }
+            
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                log.error("数据库恢复失败，退出码: {}, 输出: {}", exitCode, output);
+                throw new RuntimeException("数据库恢复失败: " + output);
+            }
+            
+            log.info("数据库恢复成功: {}", backupFile.toAbsolutePath());
+            
+        } catch (Exception e) {
+            log.error("数据库恢复异常: {}", e.getMessage(), e);
+            throw new RuntimeException("数据库恢复失败: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * 从JDBC URL中提取数据库名
+     */
+    private String extractDatabaseName(String url) {
+        // jdbc:mysql://localhost:3306/mental_health_db?...
+        int startIndex = url.lastIndexOf("/") + 1;
+        int endIndex = url.indexOf("?");
+        if (endIndex == -1) {
+            return url.substring(startIndex);
+        }
+        return url.substring(startIndex, endIndex);
+    }
+    
+    /**
+     * 从JDBC URL中提取主机
+     */
+    private String extractHost(String url) {
+        // jdbc:mysql://localhost:3306/mental_health_db
+        int startIndex = url.indexOf("://") + 3;
+        int endIndex = url.indexOf(":", startIndex);
+        if (endIndex == -1) {
+            endIndex = url.indexOf("/", startIndex);
+        }
+        return url.substring(startIndex, endIndex);
+    }
+    
+    /**
+     * 从JDBC URL中提取端口
+     */
+    private String extractPort(String url) {
+        // jdbc:mysql://localhost:3306/mental_health_db
+        int startIndex = url.indexOf("://") + 3;
+        int colonIndex = url.indexOf(":", startIndex);
+        if (colonIndex == -1) {
+            return "3306"; // 默认MySQL端口
+        }
+        int endIndex = url.indexOf("/", colonIndex);
+        return url.substring(colonIndex + 1, endIndex);
     }
     
     /**
@@ -288,6 +454,84 @@ public class DataManageServiceImpl implements DataManageService {
             case MEDIUM: return 2;
             case HIGH: return 3;
             default: return 0;
+        }
+    }
+    
+    @Override
+    public List<Map<String, Object>> getBackupFiles() {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            Path backupPath = Paths.get(backupDir);
+            if (!Files.exists(backupPath)) {
+                return result;
+            }
+            
+            Files.list(backupPath)
+                .filter(p -> p.toString().endsWith(".sql"))
+                .sorted((a, b) -> {
+                    try {
+                        return Files.getLastModifiedTime(b).compareTo(Files.getLastModifiedTime(a));
+                    } catch (Exception e) {
+                        return 0;
+                    }
+                })
+                .forEach(p -> {
+                    try {
+                        Map<String, Object> fileInfo = new HashMap<>();
+                        fileInfo.put("fileName", p.getFileName().toString());
+                        fileInfo.put("size", Files.size(p));
+                        fileInfo.put("sizeFormatted", formatFileSize(Files.size(p)));
+                        fileInfo.put("lastModified", Files.getLastModifiedTime(p).toInstant().toString());
+                        result.add(fileInfo);
+                    } catch (Exception e) {
+                        log.warn("读取备份文件信息失败: {}", p, e);
+                    }
+                });
+                
+        } catch (Exception e) {
+            log.error("获取备份文件列表失败: {}", e.getMessage(), e);
+        }
+        return result;
+    }
+    
+    @Override
+    public void deleteBackupFile(String backupFileName) {
+        if (backupFileName == null || backupFileName.isEmpty()) {
+            throw new RuntimeException("备份文件名不能为空");
+        }
+        
+        // 安全检查：防止路径遍历攻击
+        if (backupFileName.contains("..") || backupFileName.contains("/") || backupFileName.contains("\\")) {
+            throw new RuntimeException("非法的文件名");
+        }
+        
+        try {
+            Path backupFile = Paths.get(backupDir, backupFileName);
+            if (!Files.exists(backupFile)) {
+                throw new RuntimeException("备份文件不存在: " + backupFileName);
+            }
+            
+            Files.delete(backupFile);
+            log.info("删除备份文件成功: {}", backupFileName);
+            
+        } catch (Exception e) {
+            log.error("删除备份文件失败: {}", e.getMessage(), e);
+            throw new RuntimeException("删除备份文件失败: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * 格式化文件大小
+     */
+    private String formatFileSize(long size) {
+        if (size < 1024) {
+            return size + " B";
+        } else if (size < 1024 * 1024) {
+            return String.format("%.2f KB", size / 1024.0);
+        } else if (size < 1024 * 1024 * 1024) {
+            return String.format("%.2f MB", size / (1024.0 * 1024));
+        } else {
+            return String.format("%.2f GB", size / (1024.0 * 1024 * 1024));
         }
     }
 }

@@ -63,8 +63,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(authz -> authz
                 // 允许认证相关接口
                 .requestMatchers("/auth/**").permitAll()
+                // 允许公开接口（系统配置等）
+                .requestMatchers("/public/**").permitAll()
                 // 允许静态资源
-                .requestMatchers("/static/**", "/public/**").permitAll()
+                .requestMatchers("/static/**").permitAll()
                 // 允许Swagger文档
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 // 允许下载模板（不需要认证）

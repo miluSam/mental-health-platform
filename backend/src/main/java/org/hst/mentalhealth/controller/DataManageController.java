@@ -7,6 +7,7 @@ import org.hst.mentalhealth.service.DataManageService;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -129,6 +130,34 @@ public class DataManageController {
             return Result.success("数据库恢复成功");
         } catch (Exception e) {
             log.error("数据库恢复失败: {}", e.getMessage());
+            return Result.error(e.getMessage());
+        }
+    }
+    
+    /**
+     * 获取备份文件列表
+     */
+    @GetMapping("/backups")
+    public Result<List<Map<String, Object>>> getBackupFiles() {
+        try {
+            List<Map<String, Object>> files = dataManageService.getBackupFiles();
+            return Result.success(files);
+        } catch (Exception e) {
+            log.error("获取备份文件列表失败: {}", e.getMessage());
+            return Result.error(500, e.getMessage(), null);
+        }
+    }
+    
+    /**
+     * 删除备份文件
+     */
+    @DeleteMapping("/backups/{fileName}")
+    public Result<String> deleteBackupFile(@PathVariable String fileName) {
+        try {
+            dataManageService.deleteBackupFile(fileName);
+            return Result.success("备份文件删除成功");
+        } catch (Exception e) {
+            log.error("删除备份文件失败: {}", e.getMessage());
             return Result.error(e.getMessage());
         }
     }
