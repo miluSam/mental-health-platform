@@ -48,7 +48,8 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.admin-module',
       icon: 'mdi:shield-account',
       order: 4,
-      roles: ['ADMIN']
+      roles: ['ADMIN'],
+      hideInMenu: true
     },
     children: [
       {
@@ -183,7 +184,8 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.public-module',
       icon: 'mdi:apps',
       order: 1,
-      roles: ['STUDENT', 'TEACHER']
+      roles: ['STUDENT', 'TEACHER'],
+      hideInMenu: true
     },
     children: [
       {
@@ -238,7 +240,8 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.student-module',
       icon: 'mdi:account-school',
       order: 2,
-      roles: ['STUDENT']
+      roles: ['STUDENT'],
+      hideInMenu: true
     },
     children: [
       {
@@ -284,7 +287,8 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.teacher-module',
       icon: 'mdi:account-tie',
       order: 3,
-      roles: ['TEACHER']
+      roles: ['TEACHER'],
+      hideInMenu: true
     },
     children: [
       {

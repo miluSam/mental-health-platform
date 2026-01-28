@@ -3,6 +3,6 @@ export default {
   i18nKey: 'route.student-module',
   icon: 'mdi:account-school',
   order: 2,
-  hideInMenu: false,
+  hideInMenu: true,
   roles: ['STUDENT']
 };

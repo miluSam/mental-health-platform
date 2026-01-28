@@ -3,6 +3,6 @@ export default {
   i18nKey: 'route.teacher-module',
   icon: 'mdi:account-tie',
   order: 3,
-  hideInMenu: false,
+  hideInMenu: true,
   roles: ['TEACHER']
 };

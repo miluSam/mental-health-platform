@@ -77,7 +77,13 @@ export function getGlobalMenusByAuthRoutes(routes: ElegantConstRoute[]) {
   const menus: App.Global.Menu[] = [];
 
   routes.forEach(route => {
-    if (!route.meta?.hideInMenu) {
+    if (route.meta?.hideInMenu) {
+      // 如果父级隐藏，将子菜单提升到当前层级
+      if (route.children?.length) {
+        const childMenus = getGlobalMenusByAuthRoutes(route.children);
+        menus.push(...childMenus);
+      }
+    } else {
       const menu = getGlobalMenuByBaseRoute(route);
 
       if (route.children?.some(child => !child.meta?.hideInMenu)) {

@@ -3,6 +3,6 @@ export default {
   i18nKey: 'route.admin-module',
   icon: 'mdi:shield-account',
   order: 4,
-  hideInMenu: false,
+  hideInMenu: true,
   roles: ['ADMIN']
 };
