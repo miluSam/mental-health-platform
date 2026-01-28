@@ -91,12 +91,6 @@ function generateReportText(report: Api.Report.ReportDetail): string {
   return text;
 }
 
-function handlePrint(report: Api.Report.ReportDetail) {
-  handleViewDetail(report).then(() => {
-    setTimeout(() => window.print(), 500);
-  });
-}
-
 function getRiskInfo(level: string) {
   return riskLevelMap[level?.toUpperCase()] || riskLevelMap.LOW;
 }
@@ -193,9 +187,6 @@ onMounted(() => {
             </ElButton>
             <ElButton @click="handleDownload(report)">
               <i class="i-carbon-download mr-1" />下载
-            </ElButton>
-            <ElButton @click="handlePrint(report)">
-              <i class="i-carbon-printer mr-1" />打印
             </ElButton>
           </div>
         </ElCard>
@@ -321,5 +312,4 @@ onMounted(() => {
 .resource-info { display: flex; flex-direction: column; gap: 4px; }
 .resource-title { font-weight: 500; color: #333; }
 .resource-desc { font-size: 12px; color: #666; }
-@media print { .report-actions, .el-dialog__footer { display: none !important; } }
 </style>
