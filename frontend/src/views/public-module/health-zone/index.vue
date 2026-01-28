@@ -174,16 +174,6 @@ async function loadContacts() {
   }
 }
 
-function getResourceIcon(type: string) {
-  switch (type) {
-    case 'ARTICLE': return 'i-carbon-document';
-    case 'VIDEO': return 'i-carbon-video';
-    case 'AUDIO': return 'i-carbon-music';
-    case 'DOCUMENT': return 'i-carbon-document-pdf';
-    default: return 'i-carbon-link';
-  }
-}
-
 function getCategoryLabel(category: string) {
   const map: Record<string, string> = {
     KNOWLEDGE: '心理知识',
@@ -232,9 +222,21 @@ onMounted(() => {
                   <ElTag v-for="tag in item.tags.split(',').slice(0, 3)" :key="tag" size="small" type="info">{{ tag.trim() }}</ElTag>
                 </div>
                 <div class="resource-meta">
-                  <span class="meta-item"><i class="i-carbon-user" />作者: {{ item.createdByName }}</span>
-                  <span class="meta-item"><i class="i-carbon-view" />浏览: {{ item.viewCount || 0 }}</span>
-                  <span class="meta-item"><i class="i-carbon-thumbs-up" />点赞: {{ item.likeCount || 0 }}</span>
+                  <span class="meta-item">
+                    <i class="i-carbon-user" />
+                    <span class="meta-label">作者:</span>
+                    <span class="meta-value">{{ item.createdByName }}</span>
+                  </span>
+                  <span class="meta-item">
+                    <i class="i-carbon-view" />
+                    <span class="meta-label">浏览:</span>
+                    <span class="meta-value">{{ item.viewCount || 0 }}</span>
+                  </span>
+                  <span class="meta-item">
+                    <i class="i-carbon-thumbs-up" />
+                    <span class="meta-label">点赞:</span>
+                    <span class="meta-value">{{ item.likeCount || 0 }}</span>
+                  </span>
                 </div>
                 <div class="resource-actions">
                   <ElButton type="primary" size="small" @click="handleViewResource(item)">阅读全文</ElButton>
@@ -318,10 +320,19 @@ onMounted(() => {
       <div v-if="currentResource" class="article-detail">
         <div class="detail-meta">
           <ElTag size="small">{{ getCategoryLabel(currentResource.category) }}</ElTag>
-          <span class="text-gray-500 ml-8px">{{ currentResource.createdByName }}</span>
-          <span class="text-gray-400 ml-16px">
-            <i class="i-carbon-view mr-4px" />{{ currentResource.viewCount || 0 }}
-            <i class="i-carbon-thumbs-up ml-12px mr-4px" />{{ currentResource.likeCount || 0 }}
+          <span class="meta-info">
+            <span class="meta-info-item">
+              <i class="i-carbon-user" />
+              <span>作者: {{ currentResource.createdByName }}</span>
+            </span>
+            <span class="meta-info-item">
+              <i class="i-carbon-view" />
+              <span>浏览: {{ currentResource.viewCount || 0 }}</span>
+            </span>
+            <span class="meta-info-item">
+              <i class="i-carbon-thumbs-up" />
+              <span>点赞: {{ currentResource.likeCount || 0 }}</span>
+            </span>
           </span>
         </div>
         <div ref="contentRef" class="detail-content"></div>
@@ -439,6 +450,16 @@ onMounted(() => {
   gap: 4px;
 }
 
+.meta-label {
+  color: #666;
+  margin-left: 2px;
+}
+
+.meta-value {
+  color: #333;
+  font-weight: 500;
+}
+
 .resource-actions {
   display: flex;
   gap: 8px;
@@ -546,6 +567,24 @@ onMounted(() => {
   margin-bottom: 16px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--el-border-color-lighter);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.meta-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #666;
+  font-size: 14px;
+}
+
+.meta-info-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .detail-content {
