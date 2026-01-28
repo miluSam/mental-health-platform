@@ -402,8 +402,8 @@ onMounted(() => {
           </ElForm>
         </ElTabPane>
 
-        <!-- 心理健康档案 -->
-        <ElTabPane label="心理健康档案" name="archive">
+        <!-- 心理健康档案 - 仅学生可见 -->
+        <ElTabPane v-if="authStore.userInfo.userType === 'STUDENT'" label="心理健康档案" name="archive">
           <div class="archive-container">
             <!-- 测评历史 -->
             <div class="archive-section">
