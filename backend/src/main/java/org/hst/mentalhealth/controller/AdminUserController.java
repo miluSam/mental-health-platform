@@ -172,4 +172,18 @@ public class AdminUserController {
             return Result.error(500, e.getMessage(), null);
         }
     }
+    
+    /**
+     * 删除用户
+     */
+    @DeleteMapping("/{userId}")
+    public Result<String> deleteUser(@PathVariable Long userId) {
+        try {
+            adminUserService.deleteUser(userId);
+            return Result.success("用户删除成功");
+        } catch (Exception e) {
+            log.error("删除用户失败: {}", e.getMessage());
+            return Result.error(e.getMessage());
+        }
+    }
 }

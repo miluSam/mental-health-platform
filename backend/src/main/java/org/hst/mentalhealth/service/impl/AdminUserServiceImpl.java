@@ -157,6 +157,33 @@ public class AdminUserServiceImpl implements AdminUserService {
         return userMapper.selectCount(wrapper);
     }
     
+    @Override
+    @Transactional
+    public void deleteUser(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        
+        // 不允许删除管理员
+        if (user.getUserType() == User.UserType.ADMIN) {
+            throw new RuntimeException("不能删除管理员账户");
+        }
+        
+        // 使用户token失效
+        authService.invalidateUserToken(userId);
+        
+        // 删除关联的学生/教师信息
+        if (user.getUserType() == User.UserType.STUDENT) {
+            studentMapper.delete(new LambdaQueryWrapper<Student>().eq(Student::getUserId, userId));
+        } else if (user.getUserType() == User.UserType.TEACHER) {
+            teacherMapper.delete(new LambdaQueryWrapper<Teacher>().eq(Teacher::getUserId, userId));
+        }
+        
+        // 删除用户
+        userMapper.deleteById(userId);
+    }
+    
     private UserVO convertToVO(User user) {
         UserVO vo = new UserVO();
         vo.setId(user.getId());

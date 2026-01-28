@@ -47,4 +47,9 @@ public interface AdminUserService {
      * 统计用户数量
      */
     Long countUsers(User.UserType userType);
+    
+    /**
+     * 删除用户
+     */
+    void deleteUser(Long userId);
 }
