@@ -196,7 +196,8 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'public-module_chat',
           i18nKey: 'route.public-module_chat',
           icon: 'mdi:chat-processing',
-          order: 4
+          order: 4,
+          roles: ['STUDENT', 'TEACHER']
         }
       },
       {
@@ -206,7 +207,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'public-module_health-zone',
           i18nKey: 'route.public-module_health-zone',
-          icon: 'mdi:heart-pulse'
+          icon: 'mdi:heart-pulse',
+          roles: ['STUDENT', 'TEACHER']
         }
       },
       {
@@ -216,7 +218,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'public-module_messages',
           i18nKey: 'route.public-module_messages',
-          icon: 'mdi:bell-outline'
+          icon: 'mdi:bell-outline',
+          roles: ['STUDENT', 'TEACHER']
         }
       },
       {
@@ -226,7 +229,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'public-module_scales',
           i18nKey: 'route.public-module_scales',
-          icon: 'mdi:clipboard-list-outline'
+          icon: 'mdi:clipboard-list-outline',
+          roles: ['STUDENT']
         }
       }
     ]
