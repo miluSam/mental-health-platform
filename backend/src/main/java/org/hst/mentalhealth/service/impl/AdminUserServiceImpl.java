@@ -14,6 +14,7 @@ import org.hst.mentalhealth.mapper.StudentMapper;
 import org.hst.mentalhealth.mapper.TeacherMapper;
 import org.hst.mentalhealth.mapper.UserMapper;
 import org.hst.mentalhealth.service.AdminUserService;
+import org.hst.mentalhealth.service.AuthService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final StudentMapper studentMapper;
     private final TeacherMapper teacherMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
     
     private static final String DEFAULT_PASSWORD = "123456";
     
@@ -124,6 +126,9 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         user.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
         userMapper.updateById(user);
+        
+        // 使用户token失效，强制重新登录
+        authService.invalidateUserToken(userId);
     }
     
     @Override

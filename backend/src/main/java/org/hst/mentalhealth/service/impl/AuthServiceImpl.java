@@ -303,7 +303,16 @@ public class AuthServiceImpl implements AuthService {
     public void logout(String token) {
         try {
             Long userId = jwtUtil.getUserIdFromToken(token);
-            
+            invalidateUserToken(userId);
+            log.info("用户登出成功: {}", userId);
+        } catch (Exception e) {
+            log.error("登出失败: {}", e.getMessage());
+        }
+    }
+    
+    @Override
+    public void invalidateUserToken(Long userId) {
+        try {
             // 从Redis中删除token
             String tokenKey = "token:" + userId;
             String refreshTokenKey = "refresh_token:" + userId;
@@ -311,10 +320,9 @@ public class AuthServiceImpl implements AuthService {
             redisTemplate.delete(tokenKey);
             redisTemplate.delete(refreshTokenKey);
             
-            log.info("用户登出成功: {}", userId);
-            
+            log.info("已使用户 {} 的token失效", userId);
         } catch (Exception e) {
-            log.error("登出失败: {}", e.getMessage());
+            log.error("使token失效失败: {}", e.getMessage());
         }
     }
     

@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.dto.*;
 import org.hst.mentalhealth.entity.*;
 import org.hst.mentalhealth.mapper.*;
+import org.hst.mentalhealth.service.AuthService;
 import org.hst.mentalhealth.service.UserProfileService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     private final AssessmentMapper assessmentMapper;
     private final ScaleMapper scaleMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
     
     @Override
     public UserProfileVO getProfile(Long userId) {
@@ -156,7 +158,10 @@ public class UserProfileServiceImpl implements UserProfileService {
         user.setUpdatedTime(LocalDateTime.now());
         userMapper.updateById(user);
         
-        log.info("用户 {} 修改密码成功", userId);
+        // 使用户token失效，强制重新登录
+        authService.invalidateUserToken(userId);
+        
+        log.info("用户 {} 修改密码成功，已踢出登录", userId);
     }
     
     @Override

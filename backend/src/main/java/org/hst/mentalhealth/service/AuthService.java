@@ -31,4 +31,9 @@ public interface AuthService {
      * 用户登出
      */
     void logout(String token);
+    
+    /**
+     * 使指定用户的token失效（踢出用户）
+     */
+    void invalidateUserToken(Long userId);
 }

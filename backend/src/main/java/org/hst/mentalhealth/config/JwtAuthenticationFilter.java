@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.entity.User;
 import org.hst.mentalhealth.mapper.UserMapper;
 import org.hst.mentalhealth.util.JwtUtil;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,6 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     
     private final JwtUtil jwtUtil;
     private final UserMapper userMapper;
+    private final RedisTemplate<String, Object> redisTemplate;
     
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, 
@@ -48,6 +50,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 if (jwtUtil.validateToken(token)) {
                     Long userId = jwtUtil.getUserIdFromToken(token);
+                    
+                    // 检查Redis中是否存在该用户的token（用于支持踢出登录功能）
+                    String tokenKey = "token:" + userId;
+                    Object storedToken = redisTemplate.opsForValue().get(tokenKey);
+                    if (storedToken == null) {
+                        // Redis中没有token，说明用户已被踢出
+                        log.debug("用户 {} 的token已失效（被踢出）", userId);
+                        filterChain.doFilter(request, response);
+                        return;
+                    }
+                    
                     User user = userMapper.selectById(userId);
                     
                     if (user != null && user.getStatus() == User.UserStatus.ACTIVE) {
