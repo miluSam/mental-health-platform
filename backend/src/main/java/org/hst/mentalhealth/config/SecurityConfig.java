@@ -65,14 +65,16 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 // 允许公开接口（系统配置等）
                 .requestMatchers("/public/**").permitAll()
-                // 允许静态资源
-                .requestMatchers("/static/**").permitAll()
+                // 允许静态资源和上传文件访问
+                .requestMatchers("/static/**", "/uploads/**").permitAll()
                 // 允许Swagger文档
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 // 允许下载模板（不需要认证）
                 .requestMatchers("/scale/import/template").permitAll()
                 // WebSocket端点 - 必须放在前面
                 .requestMatchers("/ws", "/ws/**").permitAll()
+                // 文件上传 - 所有已认证用户可以访问
+                .requestMatchers("/upload/**").authenticated()
                 // 用户个人中心 - 所有已认证用户可以访问
                 .requestMatchers("/user/**").authenticated()
                 // 量表导入 - ADMIN和TEACHER可以访问
