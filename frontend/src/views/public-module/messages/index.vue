@@ -4,8 +4,12 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { fetchMessages, markMessageAsRead, markAllMessagesAsRead, deleteMessage } from '@/service/api';
 import { startAssessment } from '@/service/api/student';
+import { useAuthStore } from '@/store/modules/auth';
 
 defineOptions({ name: 'Messages' });
+
+const authStore = useAuthStore();
+const isTeacher = computed(() => authStore.userInfo.userType === 'TEACHER');
 
 const router = useRouter();
 const loading = ref(false);
@@ -121,8 +125,8 @@ onMounted(() => {
 <template>
   <div class="page-container" v-loading="loading">
     <div class="page-header">
-      <h2 class="page-title">消息通知</h2>
-      <p class="page-desc">查看系统通知、测评提醒等消息（私人消息请前往私信页面）</p>
+      <h2 class="page-title">通知</h2>
+      <p class="page-desc">查看系统通知、测评提醒等（私人消息请前往私信页面）</p>
     </div>
     
     <ElCard class="mt-4">
@@ -136,8 +140,8 @@ onMounted(() => {
               </template>
             </ElTabPane>
             <ElTabPane label="未读消息" name="unread" />
-            <ElTabPane label="测评提醒" name="assessment" />
-            <ElTabPane label="报告通知" name="report" />
+            <ElTabPane v-if="!isTeacher" label="测评提醒" name="assessment" />
+            <ElTabPane v-if="!isTeacher" label="报告通知" name="report" />
             <ElTabPane label="系统通知" name="system" />
           </ElTabs>
           <ElButton v-if="unreadCount > 0" type="primary" @click="handleMarkAllRead">

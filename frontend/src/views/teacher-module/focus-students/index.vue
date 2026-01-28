@@ -120,7 +120,54 @@ async function handleRemoveFocus(student: Api.Teacher.FocusStudent) {
 }
 
 function handleExport() {
-  ElMessage.success('导出重点关注学生数据');
+  if (focusStudents.value.length === 0) {
+    ElMessage.warning('暂无数据可导出');
+    return;
+  }
+  
+  // 构建CSV数据
+  const headers = ['学号', '姓名', '年级', '班级', '联系电话', '风险等级', '干预状态', '关注原因', '关注日期', '跟进次数', '最近跟进时间'];
+  const rows = focusStudents.value.map(student => [
+    student.studentNo || '',
+    student.name || '',
+    student.grade || '',
+    student.className || '',
+    student.phone || '',
+    student.riskLevelText || getRiskInfo(student.riskLevel).label,
+    student.interventionStatusText || getStatusInfo(student.interventionStatus).label,
+    student.focusReason || '',
+    formatDateTime(student.focusDate),
+    student.followUpCount || 0,
+    formatDateTime(student.lastFollowUpTime)
+  ]);
+  
+  // 添加BOM以支持中文
+  let csvContent = '\uFEFF' + headers.join(',') + '\n';
+  rows.forEach(row => {
+    // 处理包含逗号或换行的字段
+    const processedRow = row.map(cell => {
+      const cellStr = String(cell);
+      if (cellStr.includes(',') || cellStr.includes('\n') || cellStr.includes('"')) {
+        return '"' + cellStr.replace(/"/g, '""') + '"';
+      }
+      return cellStr;
+    });
+    csvContent += processedRow.join(',') + '\n';
+  });
+  
+  // 创建下载
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', `重点关注学生_${new Date().toISOString().slice(0, 10)}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  
+  ElMessage.success('导出成功');
 }
 
 function getStatusInfo(status: string) {

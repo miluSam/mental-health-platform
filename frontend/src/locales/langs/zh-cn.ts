@@ -166,7 +166,7 @@ const local: App.I18n.Schema = {
     'public-module': '公共模块',
     'public-module_scales': '测评量表',
     'public-module_health-zone': '心理健康专区',
-    'public-module_messages': '消息通知',
+    'public-module_messages': '通知',
     'public-module_chat': '私信',
     'student-module': '学生端',
     'student-module_assessments': '我的测评',

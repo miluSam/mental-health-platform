@@ -111,10 +111,6 @@ async function handleViewDetail(row: Api.Teacher.StudentInfo) {
   detailDialogVisible.value = true;
 }
 
-function handleViewAssessments(row: Api.Teacher.StudentInfo) {
-  handleViewDetail(row);
-}
-
 function handleShowFocusDialog(row: Api.Teacher.StudentInfo) {
   focusForm.value = {
     studentId: row.id,
@@ -278,10 +274,9 @@ onMounted(() => {
             <span v-else class="text-gray-400">-</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="240" fixed="right">
+        <ElTableColumn label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <ElButton type="primary" link size="small" @click="handleViewDetail(row)">详情</ElButton>
-            <ElButton type="info" link size="small" @click="handleViewAssessments(row)">测评</ElButton>
             <ElButton type="success" link size="small" @click="handleGoToChat(row)">私信</ElButton>
             <ElButton v-if="row.isFocused" type="warning" link size="small" @click="handleRemoveFocus(row)">取消关注</ElButton>
             <ElButton v-else link size="small" @click="handleShowFocusDialog(row)">关注</ElButton>
