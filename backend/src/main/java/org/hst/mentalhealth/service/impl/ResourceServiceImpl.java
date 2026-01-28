@@ -7,15 +7,20 @@ import org.hst.mentalhealth.common.PageResult;
 import org.hst.mentalhealth.dto.ResourceRequest;
 import org.hst.mentalhealth.dto.ResourceVO;
 import org.hst.mentalhealth.entity.MentalHealthResource;
+import org.hst.mentalhealth.entity.ResourceLike;
 import org.hst.mentalhealth.entity.User;
 import org.hst.mentalhealth.mapper.MentalHealthResourceMapper;
+import org.hst.mentalhealth.mapper.ResourceLikeMapper;
 import org.hst.mentalhealth.mapper.UserMapper;
 import org.hst.mentalhealth.service.ResourceService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,6 +28,7 @@ import java.util.stream.Collectors;
 public class ResourceServiceImpl implements ResourceService {
     
     private final MentalHealthResourceMapper resourceMapper;
+    private final ResourceLikeMapper resourceLikeMapper;
     private final UserMapper userMapper;
     
     @Override
@@ -70,12 +76,72 @@ public class ResourceServiceImpl implements ResourceService {
     }
     
     @Override
-    public void likeResource(Long userId, Long resourceId) {
+    @Transactional
+    public boolean likeResource(Long userId, Long resourceId) {
+        // 检查是否已点赞
+        if (hasLiked(userId, resourceId)) {
+            return false;
+        }
+        
+        // 添加点赞记录
+        ResourceLike like = new ResourceLike();
+        like.setUserId(userId);
+        like.setResourceId(resourceId);
+        like.setCreatedTime(LocalDateTime.now());
+        resourceLikeMapper.insert(like);
+        
+        // 更新资源点赞数
         MentalHealthResource resource = resourceMapper.selectById(resourceId);
         if (resource != null) {
             resource.setLikeCount(resource.getLikeCount() == null ? 1 : resource.getLikeCount() + 1);
             resourceMapper.updateById(resource);
         }
+        return true;
+    }
+    
+    @Override
+    @Transactional
+    public boolean unlikeResource(Long userId, Long resourceId) {
+        // 查找点赞记录
+        LambdaQueryWrapper<ResourceLike> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ResourceLike::getUserId, userId)
+               .eq(ResourceLike::getResourceId, resourceId);
+        ResourceLike like = resourceLikeMapper.selectOne(wrapper);
+        
+        if (like == null) {
+            return false;
+        }
+        
+        // 删除点赞记录
+        resourceLikeMapper.deleteById(like.getId());
+        
+        // 更新资源点赞数
+        MentalHealthResource resource = resourceMapper.selectById(resourceId);
+        if (resource != null && resource.getLikeCount() != null && resource.getLikeCount() > 0) {
+            resource.setLikeCount(resource.getLikeCount() - 1);
+            resourceMapper.updateById(resource);
+        }
+        return true;
+    }
+    
+    @Override
+    public boolean hasLiked(Long userId, Long resourceId) {
+        LambdaQueryWrapper<ResourceLike> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ResourceLike::getUserId, userId)
+               .eq(ResourceLike::getResourceId, resourceId);
+        return resourceLikeMapper.selectCount(wrapper) > 0;
+    }
+    
+    @Override
+    public Set<Long> getLikedResourceIds(Long userId, List<Long> resourceIds) {
+        if (resourceIds == null || resourceIds.isEmpty()) {
+            return new HashSet<>();
+        }
+        LambdaQueryWrapper<ResourceLike> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ResourceLike::getUserId, userId)
+               .in(ResourceLike::getResourceId, resourceIds);
+        List<ResourceLike> likes = resourceLikeMapper.selectList(wrapper);
+        return likes.stream().map(ResourceLike::getResourceId).collect(Collectors.toSet());
     }
     
     @Override
@@ -191,7 +257,12 @@ public class ResourceServiceImpl implements ResourceService {
         if (resource.getCreatedBy() != null) {
             User user = userMapper.selectById(resource.getCreatedBy());
             if (user != null) {
-                vo.setCreatedByName(user.getRealName());
+                // 优先使用真实姓名，如果为空则使用用户名
+                String displayName = user.getRealName();
+                if (displayName == null || displayName.trim().isEmpty()) {
+                    displayName = user.getUsername();
+                }
+                vo.setCreatedByName(displayName);
             }
         }
         return vo;
