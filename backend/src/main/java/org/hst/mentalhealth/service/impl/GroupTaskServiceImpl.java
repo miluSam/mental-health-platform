@@ -1,6 +1,7 @@
 package org.hst.mentalhealth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.dto.GroupTaskRequest;
@@ -27,6 +28,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
     private final StudentMapper studentMapper;
     private final UserMapper userMapper;
     private final AssessmentMapper assessmentMapper;
+    private final MessageMapper messageMapper;
     private final MessageService messageService;
     
     @Override
@@ -97,6 +99,36 @@ public class GroupTaskServiceImpl implements GroupTaskService {
         task.setStatus(GroupAssessmentTask.TaskStatus.CANCELLED);
         task.setUpdatedTime(LocalDateTime.now());
         taskMapper.updateById(task);
+        
+        // 更新相关消息，添加取消标记
+        updateMessagesForCancelledTask(taskId);
+    }
+    
+    private void updateMessagesForCancelledTask(Long taskId) {
+        try {
+            // 更新包含该任务ID的消息，添加取消标记
+            String taskIdTag = "[TASKID:" + taskId + "]";
+            
+            // 查找包含该任务ID标记的消息
+            LambdaQueryWrapper<Message> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(Message::getMessageType, Message.MessageType.ASSESSMENT_REMINDER)
+                       .like(Message::getContent, taskIdTag);
+            List<Message> messages = messageMapper.selectList(queryWrapper);
+            
+            for (Message message : messages) {
+                // 在内容中添加取消标记
+                String content = message.getContent();
+                if (!content.contains("[CANCELLED]")) {
+                    content = content + " [CANCELLED]";
+                    message.setContent(content);
+                    messageMapper.updateById(message);
+                }
+            }
+            
+            log.info("已更新 {} 条消息的取消状态，任务ID: {}", messages.size(), taskId);
+        } catch (Exception e) {
+            log.warn("更新取消任务消息失败", e);
+        }
     }
     
     @Override
@@ -199,7 +231,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
                 log.info("创建参与者记录，任务ID: {}, 用户ID: {}", task.getId(), student.getUserId());
                 
                 // 使用 sendAssessmentReminder 传入 scaleId，用于前端跳转
-                messageService.sendAssessmentReminder(student.getUserId(), taskInfo, task.getScaleId(), task.getEndTime());
+                messageService.sendAssessmentReminder(student.getUserId(), taskInfo, task.getScaleId(), task.getEndTime(), task.getId());
             } catch (Exception e) {
                 log.warn("创建参与者记录或发送通知失败，学生ID: {}", student.getId(), e);
             }

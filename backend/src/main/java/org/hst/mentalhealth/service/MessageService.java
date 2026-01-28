@@ -23,6 +23,8 @@ public interface MessageService {
     
     void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId, java.time.LocalDateTime deadline);
     
+    void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId, java.time.LocalDateTime deadline, Long taskId);
+    
     void sendReportNotification(Long receiverId, String scaleName, Long reportId);
     
     void sendConsultationNotice(Long receiverId, String title, String content, Long consultationId);

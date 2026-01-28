@@ -95,11 +95,16 @@ public class MessageServiceImpl implements MessageService {
     
     @Override
     public void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId) {
-        sendAssessmentReminder(receiverId, scaleName, assessmentId, null);
+        sendAssessmentReminder(receiverId, scaleName, assessmentId, null, null);
     }
     
     @Override
     public void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId, LocalDateTime deadline) {
+        sendAssessmentReminder(receiverId, scaleName, assessmentId, deadline, null);
+    }
+    
+    @Override
+    public void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId, LocalDateTime deadline, Long taskId) {
         Message message = new Message();
         message.setReceiverId(receiverId);
         message.setMessageType(Message.MessageType.ASSESSMENT_REMINDER);
@@ -109,6 +114,10 @@ public class MessageServiceImpl implements MessageService {
             content += "，截止时间：" + deadline.toString().replace("T", " ").substring(0, 16);
             // 在内容末尾添加机器可读的截止时间标记
             content += " [DEADLINE:" + deadline.toString() + "]";
+        }
+        if (taskId != null) {
+            // 添加任务ID标记，用于检查任务是否被取消
+            content += " [TASKID:" + taskId + "]";
         }
         content += "，请及时完成。";
         message.setContent(content);
