@@ -335,7 +335,7 @@ public class DataManageServiceImpl implements DataManageService {
             // 获取mysql命令路径
             String mysqlCmd = getMysqlCommand("mysql");
             
-            // 构建mysql恢复命令
+            // 构建mysql恢复命令 - 使用输入重定向而不是 -e source
             List<String> command = new ArrayList<>();
             command.add(mysqlCmd);
             command.add("-h" + host);
@@ -345,11 +345,11 @@ public class DataManageServiceImpl implements DataManageService {
                 command.add("-p" + dbPassword);
             }
             command.add(dbName);
-            command.add("-e");
-            command.add("source " + backupFile.toAbsolutePath());
             
             log.info("执行数据库恢复命令...");
             ProcessBuilder pb = new ProcessBuilder(command);
+            // 将备份文件作为标准输入重定向给mysql命令
+            pb.redirectInput(backupFile.toFile());
             pb.redirectErrorStream(true);
             Process process = pb.start();
             

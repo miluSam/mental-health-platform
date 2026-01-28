@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.dto.*;
 import org.hst.mentalhealth.entity.*;
 import org.hst.mentalhealth.mapper.*;
+import org.hst.mentalhealth.service.MessageService;
 import org.hst.mentalhealth.service.StudentAssessmentService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,8 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
     private final AssessmentAnswerMapper assessmentAnswerMapper;
     private final GroupAssessmentTaskMapper groupTaskMapper;
     private final GroupAssessmentParticipantMapper groupParticipantMapper;
+    private final AssessmentReportMapper reportMapper;
+    private final MessageService messageService;
     
     @Override
     public List<ScaleDetailVO> getAvailableScales() {
@@ -235,7 +238,25 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
         log.info("用户 {} 提交测评，测评ID: {}, 总分: {}, 风险等级: {}", 
                 userId, assessmentId, totalScore, riskLevel);
         
-        // 异步生成报告（报告服务会在查询时自动生成，这里不阻塞）
+        // 查询或生成报告，并发送通知
+        try {
+            Scale scale = scaleMapper.selectById(assessment.getScaleId());
+            String scaleName = scale != null ? scale.getName() : "测评";
+            
+            // 查询报告ID（报告会在getAssessmentDetail时自动生成）
+            LambdaQueryWrapper<AssessmentReport> reportWrapper = new LambdaQueryWrapper<>();
+            reportWrapper.eq(AssessmentReport::getAssessmentId, assessmentId);
+            AssessmentReport report = reportMapper.selectOne(reportWrapper);
+            
+            Long reportId = report != null ? report.getId() : assessmentId;
+            
+            // 发送报告生成通知
+            messageService.sendReportNotification(userId, scaleName, reportId);
+            log.info("已发送报告生成通知给用户 {}", userId);
+        } catch (Exception e) {
+            log.warn("发送报告通知失败: {}", e.getMessage());
+            // 不影响主流程
+        }
         
         return getAssessmentDetail(userId, assessmentId);
     }
