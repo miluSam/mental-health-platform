@@ -435,42 +435,8 @@ public class ReportServiceImpl implements ReportService {
     }
     
     private List<ReportVO.ResourceVO> generateResources(Assessment.RiskLevel riskLevel) {
-        List<ReportVO.ResourceVO> resources = new ArrayList<>();
-        
-        // 通用资源
-        ReportVO.ResourceVO r1 = new ReportVO.ResourceVO();
-        r1.setTitle("心理健康自助手册");
-        r1.setType("document");
-        r1.setDescription("包含常见心理问题的自我调节方法");
-        resources.add(r1);
-        
-        ReportVO.ResourceVO r2 = new ReportVO.ResourceVO();
-        r2.setTitle("放松训练音频");
-        r2.setType("audio");
-        r2.setDescription("专业的放松训练指导音频，帮助缓解压力");
-        resources.add(r2);
-        
-        ReportVO.ResourceVO r3 = new ReportVO.ResourceVO();
-        r3.setTitle("正念冥想入门");
-        r3.setType("video");
-        r3.setDescription("学习正念冥想的基础技巧");
-        resources.add(r3);
-        
-        if (riskLevel == Assessment.RiskLevel.MEDIUM || riskLevel == Assessment.RiskLevel.HIGH) {
-            ReportVO.ResourceVO r4 = new ReportVO.ResourceVO();
-            r4.setTitle("心理咨询预约");
-            r4.setType("service");
-            r4.setDescription("预约学校心理咨询师进行一对一咨询");
-            resources.add(r4);
-            
-            ReportVO.ResourceVO r5 = new ReportVO.ResourceVO();
-            r5.setTitle("心理援助热线");
-            r5.setType("hotline");
-            r5.setDescription("24小时心理援助热线：400-161-9995");
-            resources.add(r5);
-        }
-        
-        return resources;
+        // 暂不生成资源推荐，返回空列表
+        return new ArrayList<>();
     }
     
     private String getRiskLevelText(Assessment.RiskLevel level) {
