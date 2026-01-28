@@ -40,6 +40,12 @@ function extractDeadline(content: string): Date | null {
   return null;
 }
 
+// 检查任务是否已取消
+function isTaskCancelled(msg: Message): boolean {
+  if (msg.type !== 'assessment') return false;
+  return msg.content.includes('[CANCELLED]');
+}
+
 // 检查测评是否已过期
 function isAssessmentExpired(msg: Message): boolean {
   if (msg.type !== 'assessment') return false;
@@ -50,7 +56,10 @@ function isAssessmentExpired(msg: Message): boolean {
 
 // 获取显示用的消息内容（去掉机器标记）
 function getDisplayContent(content: string): string {
-  return content.replace(/\s*\[DEADLINE:[^\]]+\]/, '');
+  return content
+    .replace(/\s*\[DEADLINE:[^\]]+\]/, '')
+    .replace(/\s*\[TASKID:[^\]]+\]/, '')
+    .replace(/\s*\[CANCELLED\]/, '');
 }
 
 const typeMap: Record<string, { label: string; icon: string; color: string }> = {
@@ -200,16 +209,22 @@ onMounted(() => {
                 标记已读
               </ElButton>
               <template v-if="msg.type === 'assessment'">
-                <ElButton 
-                  v-if="!isAssessmentExpired(msg)"
-                  type="success" 
-                  link 
-                  size="small" 
-                  @click="handleGoToAssessment(msg)"
-                >
-                  <i class="i-carbon-arrow-right mr-1" />前往测评
-                </ElButton>
-                <span v-else class="text-gray-400 text-sm">已过截止时间</span>
+                <template v-if="isTaskCancelled(msg)">
+                  <span class="text-orange-500 text-sm">任务已取消</span>
+                </template>
+                <template v-else-if="isAssessmentExpired(msg)">
+                  <span class="text-gray-400 text-sm">已过截止时间</span>
+                </template>
+                <template v-else>
+                  <ElButton 
+                    type="success" 
+                    link 
+                    size="small" 
+                    @click="handleGoToAssessment(msg)"
+                  >
+                    <i class="i-carbon-arrow-right mr-1" />前往测评
+                  </ElButton>
+                </template>
               </template>
               <ElButton 
                 v-if="msg.type === 'report'" 
