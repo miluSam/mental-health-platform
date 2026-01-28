@@ -55,21 +55,8 @@ export function useRouterPush(inSetup = true) {
   }
 
   async function toHome() {
-    // 根据用户角色跳转到不同首页
-    const userInfoStr = localStorage.getItem(`${import.meta.env.VITE_STORAGE_PREFIX || ''}userInfo`);
-    const userInfo = userInfoStr ? JSON.parse(userInfoStr) : {};
-    const userType = userInfo?.userType;
-    
-    switch (userType) {
-      case 'ADMIN':
-        return routerPushByKey('admin-module_user');
-      case 'TEACHER':
-        return routerPushByKey('teacher-module_group-stats');
-      case 'STUDENT':
-        return routerPushByKey('public-module_scales');
-      default:
-        return routerPushByKey('public-module_scales');
-    }
+    // 登录后跳转到根路由，让路由守卫处理权限路由初始化和重定向
+    return routerPush('/');
   }
 
   /**

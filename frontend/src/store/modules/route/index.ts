@@ -11,6 +11,7 @@ import { ROOT_ROUTE } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
 import { useAuthStore } from '../auth';
 import { useTabStore } from '../tab';
+import { useChatStore } from '../chat';
 import {
   filterAuthRoutesByRoles,
   getBreadcrumbsByRoute,
@@ -339,6 +340,16 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
   async function onRouteSwitchWhenLoggedIn() {
     await authStore.initUserInfo();
+    
+    // 加载未读消息数（管理员不需要）
+    if (authStore.userInfo.userType !== 'ADMIN') {
+      try {
+        const chatStore = useChatStore();
+        chatStore.loadUnreadCount();
+      } catch (e) {
+        console.warn('加载未读消息数失败', e);
+      }
+    }
   }
 
   async function onRouteSwitchWhenNotLoggedIn() {

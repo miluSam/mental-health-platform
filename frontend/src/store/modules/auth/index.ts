@@ -9,12 +9,10 @@ import { SetupStoreId } from '@/enum';
 import { $t } from '@/locales';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
-import { useChatStore } from '../chat';
 import { clearAuthStorage, getToken, getUserInfo } from './shared';
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const route = useRoute();
-  const authStore = useAuthStore();
   const routeStore = useRouteStore();
   const tabStore = useTabStore();
   const { toLogin, redirectFromLogin } = useRouterPush(false);
@@ -62,7 +60,24 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
     clearAuthStorage();
 
-    authStore.$reset();
+    // 重置状态
+    token.value = '';
+    Object.assign(userInfo, {
+      id: 0,
+      userId: 0,
+      username: '',
+      userName: '',
+      realName: '',
+      userType: 'STUDENT',
+      email: '',
+      phone: '',
+      permissions: [],
+      roles: [],
+      buttons: [],
+      lastLoginTime: '',
+      studentInfo: undefined,
+      teacherInfo: undefined
+    });
 
     tabStore.cacheTabs();
     routeStore.resetStore();
@@ -111,11 +126,12 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     try {
       const result = await fetchLogin(loginData);
 
-      // 从包装对象中提取真实数据
-      const data = result?.data;
+      // result 已经是 LoginResponse 对象（经过 transform 处理）
+      // flatRequest 返回 { data, error } 格式
+      const loginResponse = result?.data || result;
 
-      if (data) {
-        const pass = await loginByToken(data);
+      if (loginResponse && loginResponse.token) {
+        const pass = await loginByToken(loginResponse);
 
         if (pass) {
           const isClear = checkTabClear();
@@ -127,10 +143,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
           await redirectFromLogin(needRedirect);
 
-          // 登录成功后加载未读消息数
-          const chatStore = useChatStore();
-          chatStore.loadUnreadCount();
-
           window.$notification?.success({
             title: $t('page.login.common.loginSuccess'),
             message: $t('page.login.common.welcomeBack', { userName: userInfo.realName }),
@@ -140,7 +152,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       } else {
         window.$message?.error('登录失败：未收到服务器响应');
       }
-    } catch {
+    } catch (e) {
+      console.error('登录失败', e);
       window.$message?.error('登录失败，请检查用户名和密码');
       resetStore();
     }
@@ -234,10 +247,6 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
       // 如果有 token 和用户信息，恢复登录状态
       Object.assign(userInfo, savedUserInfo);
       token.value = hasToken;
-      
-      // 恢复登录状态后加载未读消息数
-      const chatStore = useChatStore();
-      chatStore.loadUnreadCount();
     } else if (hasToken && !savedUserInfo) {
       // 如果有 token 但没有用户信息，清除登录状态
       resetStore();
