@@ -27,6 +27,32 @@ interface Message {
 
 const messages = ref<Message[]>([]);
 
+// 从消息内容中提取截止时间
+function extractDeadline(content: string): Date | null {
+  const match = content.match(/\[DEADLINE:([^\]]+)\]/);
+  if (match && match[1]) {
+    try {
+      return new Date(match[1]);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+// 检查测评是否已过期
+function isAssessmentExpired(msg: Message): boolean {
+  if (msg.type !== 'assessment') return false;
+  const deadline = extractDeadline(msg.content);
+  if (!deadline) return false;
+  return new Date() > deadline;
+}
+
+// 获取显示用的消息内容（去掉机器标记）
+function getDisplayContent(content: string): string {
+  return content.replace(/\s*\[DEADLINE:[^\]]+\]/, '');
+}
+
 const typeMap: Record<string, { label: string; icon: string; color: string }> = {
   assessment: { label: '测评提醒', icon: 'i-carbon-document', color: '#409eff' },
   report: { label: '报告通知', icon: 'i-carbon-chart-bar', color: '#67c23a' },
@@ -168,20 +194,23 @@ onMounted(() => {
               </div>
               <span class="message-time">{{ msg.time }}</span>
             </div>
-            <div class="message-text">{{ msg.content }}</div>
+            <div class="message-text">{{ getDisplayContent(msg.content) }}</div>
             <div class="message-actions">
               <ElButton v-if="!msg.isRead" type="primary" link size="small" @click="handleMarkRead(msg)">
                 标记已读
               </ElButton>
-              <ElButton 
-                v-if="msg.type === 'assessment'" 
-                type="success" 
-                link 
-                size="small" 
-                @click="handleGoToAssessment(msg)"
-              >
-                <i class="i-carbon-arrow-right mr-1" />前往测评
-              </ElButton>
+              <template v-if="msg.type === 'assessment'">
+                <ElButton 
+                  v-if="!isAssessmentExpired(msg)"
+                  type="success" 
+                  link 
+                  size="small" 
+                  @click="handleGoToAssessment(msg)"
+                >
+                  <i class="i-carbon-arrow-right mr-1" />前往测评
+                </ElButton>
+                <span v-else class="text-gray-400 text-sm">已过截止时间</span>
+              </template>
               <ElButton 
                 v-if="msg.type === 'report'" 
                 type="success" 
