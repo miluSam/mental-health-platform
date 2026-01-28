@@ -9,6 +9,7 @@ import {
   fetchAssessmentHistory,
   fetchInterventionRecords
 } from '@/service/api/user';
+import { fetchTeacherAppointments, fetchConsultationStats } from '@/service/api/consultation';
 
 defineOptions({ name: 'UserCenter' });
 
@@ -48,6 +49,21 @@ const assessmentHistory = ref<Api.User.AssessmentHistory[]>([]);
 
 // 干预记录数据
 const interventionRecords = ref<Api.User.InterventionRecord[]>([]);
+
+// 教师咨询预约记录
+const consultationRecords = ref<Api.Consultation.ConsultationDetail[]>([]);
+
+// 教师咨询统计
+const consultationStats = ref<Api.Consultation.ConsultationStats>({
+  totalConsultations: 0,
+  pendingCount: 0,
+  confirmedCount: 0,
+  completedCount: 0,
+  cancelledCount: 0,
+  avgRating: 0,
+  thisMonthCount: 0,
+  thisWeekCount: 0
+});
 
 // 加载用户信息
 async function loadUserProfile() {
@@ -107,6 +123,30 @@ async function loadInterventionRecords() {
     }
   } catch (error) {
     console.error('加载干预记录失败:', error);
+  }
+}
+
+// 加载教师咨询记录
+async function loadConsultationRecords() {
+  try {
+    const { data, error } = await fetchTeacherAppointments();
+    if (!error && data) {
+      consultationRecords.value = data;
+    }
+  } catch (error) {
+    console.error('加载咨询记录失败:', error);
+  }
+}
+
+// 加载教师咨询统计
+async function loadConsultationStats() {
+  try {
+    const { data, error } = await fetchConsultationStats();
+    if (!error && data) {
+      consultationStats.value = data;
+    }
+  } catch (error) {
+    console.error('加载咨询统计失败:', error);
   }
 }
 
@@ -181,7 +221,20 @@ function handleTabChange(tabName: string | number) {
   if (tabName === 'archive') {
     loadAssessmentHistory();
     loadInterventionRecords();
+  } else if (tabName === 'consultation') {
+    loadConsultationRecords();
+    loadConsultationStats();
   }
+}
+
+function getConsultationStatusType(status: string) {
+  const typeMap: Record<string, 'info' | 'warning' | 'success' | 'danger'> = {
+    PENDING: 'warning',
+    CONFIRMED: 'info',
+    COMPLETED: 'success',
+    CANCELLED: 'danger'
+  };
+  return typeMap[status] || 'info';
 }
 
 onMounted(() => {
@@ -487,6 +540,102 @@ onMounted(() => {
             </div>
           </div>
         </ElTabPane>
+
+        <!-- 咨询服务统计 - 仅教师可见 -->
+        <ElTabPane v-if="authStore.userInfo.userType === 'TEACHER'" label="咨询服务统计" name="consultation">
+          <div class="consultation-container">
+            <!-- 统计卡片 -->
+            <div class="stats-cards">
+              <ElRow :gutter="20">
+                <ElCol :span="6">
+                  <ElCard shadow="hover" class="stat-card">
+                    <div class="stat-value">{{ consultationStats.totalConsultations }}</div>
+                    <div class="stat-label">总咨询次数</div>
+                  </ElCard>
+                </ElCol>
+                <ElCol :span="6">
+                  <ElCard shadow="hover" class="stat-card">
+                    <div class="stat-value">{{ consultationStats.completedCount }}</div>
+                    <div class="stat-label">已完成咨询</div>
+                  </ElCard>
+                </ElCol>
+                <ElCol :span="6">
+                  <ElCard shadow="hover" class="stat-card">
+                    <div class="stat-value highlight">{{ consultationStats.avgRating?.toFixed(1) || '-' }}</div>
+                    <div class="stat-label">学生满意度</div>
+                  </ElCard>
+                </ElCol>
+                <ElCol :span="6">
+                  <ElCard shadow="hover" class="stat-card">
+                    <div class="stat-value">{{ consultationStats.thisMonthCount }}</div>
+                    <div class="stat-label">本月咨询</div>
+                  </ElCard>
+                </ElCol>
+              </ElRow>
+            </div>
+
+            <!-- 预约状态统计 -->
+            <div class="status-stats">
+              <ElRow :gutter="16">
+                <ElCol :span="6">
+                  <div class="status-item pending">
+                    <span class="status-count">{{ consultationStats.pendingCount }}</span>
+                    <span class="status-label">待确认</span>
+                  </div>
+                </ElCol>
+                <ElCol :span="6">
+                  <div class="status-item confirmed">
+                    <span class="status-count">{{ consultationStats.confirmedCount }}</span>
+                    <span class="status-label">已确认</span>
+                  </div>
+                </ElCol>
+                <ElCol :span="6">
+                  <div class="status-item completed">
+                    <span class="status-count">{{ consultationStats.completedCount }}</span>
+                    <span class="status-label">已完成</span>
+                  </div>
+                </ElCol>
+                <ElCol :span="6">
+                  <div class="status-item cancelled">
+                    <span class="status-count">{{ consultationStats.cancelledCount }}</span>
+                    <span class="status-label">已取消</span>
+                  </div>
+                </ElCol>
+              </ElRow>
+            </div>
+
+            <!-- 咨询预约记录 -->
+            <div class="archive-section">
+              <div class="section-header">
+                <span class="section-title">咨询预约记录</span>
+                <ElTag>共 {{ consultationRecords.length }} 条记录</ElTag>
+              </div>
+              <ElTable :data="consultationRecords" stripe>
+                <ElTableColumn prop="appointmentTime" label="预约时间" width="180" />
+                <ElTableColumn prop="studentName" label="学生姓名" width="120" />
+                <ElTableColumn prop="studentGrade" label="年级" width="100" />
+                <ElTableColumn prop="consultationTypeText" label="咨询类型" width="120" />
+                <ElTableColumn prop="statusText" label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <ElTag :type="getConsultationStatusType(row.status)" size="small">
+                      {{ row.statusText }}
+                    </ElTag>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn prop="satisfactionRating" label="满意度" width="120" align="center">
+                  <template #default="{ row }">
+                    <template v-if="row.status === 'COMPLETED' && row.satisfactionRating">
+                      <ElRate v-model="row.satisfactionRating" disabled size="small" />
+                    </template>
+                    <span v-else>-</span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn prop="studentDescription" label="咨询描述" min-width="200" show-overflow-tooltip />
+              </ElTable>
+              <ElEmpty v-if="consultationRecords.length === 0" description="暂无咨询记录" />
+            </div>
+          </div>
+        </ElTabPane>
       </ElTabs>
     </ElCard>
   </div>
@@ -548,5 +697,77 @@ onMounted(() => {
   margin-bottom: 0;
   padding-bottom: 0;
   border-bottom: none;
+}
+
+.consultation-container {
+  padding: 20px 0;
+}
+
+.stats-cards {
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 600;
+  color: #409eff;
+}
+
+.stat-value.highlight {
+  color: #e6a23c;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #909399;
+  margin-top: 8px;
+}
+
+.status-stats {
+  margin-bottom: 24px;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 8px;
+}
+
+.status-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.status-count {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.status-label {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
+}
+
+.status-item.pending .status-count {
+  color: #e6a23c;
+}
+
+.status-item.confirmed .status-count {
+  color: #409eff;
+}
+
+.status-item.completed .status-count {
+  color: #67c23a;
+}
+
+.status-item.cancelled .status-count {
+  color: #f56c6c;
 }
 </style>
