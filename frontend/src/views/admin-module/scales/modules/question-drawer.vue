@@ -258,13 +258,9 @@ function parseOptions(optionsStr: string) {
               <ElInput v-model="opt.label" placeholder="选项文字" style="width: 200px" />
               <span class="text-gray-500">分值:</span>
               <ElInputNumber v-model="opt.value" :min="0" :max="100" style="width: 100px" />
-              <ElButton type="danger" link @click="removeOption(index)">
-                <i class="i-carbon-trash-can" />
-              </ElButton>
+              <ElButton type="danger" link size="small" @click="removeOption(index)">删除</ElButton>
             </div>
-            <ElButton type="primary" link @click="addOption">
-              <i class="i-carbon-add mr-1" />添加选项
-            </ElButton>
+            <ElButton type="primary" link @click="addOption">+ 添加选项</ElButton>
           </div>
         </ElFormItem>
         

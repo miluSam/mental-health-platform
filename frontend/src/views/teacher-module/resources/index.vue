@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { fetchAllResources, createResource, updateResource, deleteResource, publishResource, setResourceFeatured } from '@/service/api';
+import { fetchTeacherResources, createTeacherResource, updateTeacherResource, deleteTeacherResource, publishTeacherResource, setTeacherResourceFeatured } from '@/service/api/teacher';
 
 defineOptions({ name: 'TeacherResources' });
 
@@ -50,7 +50,7 @@ const categories = [
 async function loadResources() {
   loading.value = true;
   try {
-    const { data, error } = await fetchAllResources({
+    const { data, error } = await fetchTeacherResources({
       resourceType: filterType.value || undefined,
       category: filterCategory.value || undefined,
       isPublished: filterPublished.value,
@@ -108,14 +108,14 @@ async function handleSave() {
   loading.value = true;
   try {
     if (editingId.value) {
-      const { error } = await updateResource(editingId.value, formData.value);
+      const { error } = await updateTeacherResource(editingId.value, formData.value);
       if (!error) {
         ElMessage.success('更新成功');
         dialogVisible.value = false;
         loadResources();
       }
     } else {
-      const { error } = await createResource(formData.value);
+      const { error } = await createTeacherResource(formData.value);
       if (!error) {
         ElMessage.success('创建成功');
         dialogVisible.value = false;
@@ -130,7 +130,7 @@ async function handleSave() {
 async function handleDelete(row: Api.Resource.ResourceVO) {
   try {
     await ElMessageBox.confirm('确定要删除该资源吗？', '提示', { type: 'warning' });
-    const { error } = await deleteResource(row.id);
+    const { error } = await deleteTeacherResource(row.id);
     if (!error) {
       ElMessage.success('删除成功');
       loadResources();
@@ -139,7 +139,7 @@ async function handleDelete(row: Api.Resource.ResourceVO) {
 }
 
 async function handlePublish(row: Api.Resource.ResourceVO, publish: boolean) {
-  const { error } = await publishResource(row.id, publish);
+  const { error } = await publishTeacherResource(row.id, publish);
   if (!error) {
     ElMessage.success(publish ? '已发布' : '已取消发布');
     loadResources();
@@ -147,7 +147,7 @@ async function handlePublish(row: Api.Resource.ResourceVO, publish: boolean) {
 }
 
 async function handleFeatured(row: Api.Resource.ResourceVO, featured: boolean) {
-  const { error } = await setResourceFeatured(row.id, featured);
+  const { error } = await setTeacherResourceFeatured(row.id, featured);
   if (!error) {
     ElMessage.success(featured ? '已设为推荐' : '已取消推荐');
     loadResources();

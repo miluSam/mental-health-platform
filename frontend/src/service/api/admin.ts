@@ -279,3 +279,12 @@ export function restoreDatabase(backupFile: string) {
     params: { backupFile }
   });
 }
+
+/** 发布系统公告（广播给所有用户） */
+export function broadcastAnnouncement(data: { title: string; content: string; targetRole?: string }) {
+  return request<{ sentCount: number }>({
+    url: '/admin/system/broadcast',
+    method: 'post',
+    data
+  });
+}

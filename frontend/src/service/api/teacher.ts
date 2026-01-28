@@ -176,3 +176,181 @@ export function fetchGroupStats() {
     method: 'get'
   });
 }
+
+
+/**
+ * 教师量表管理API
+ */
+
+/** 获取量表列表 */
+export function fetchTeacherScaleList(params?: {
+  page?: number;
+  size?: number;
+  category?: string;
+  isPublic?: boolean;
+  isActive?: boolean;
+  keyword?: string;
+}) {
+  return request<Api.Admin.ScaleListResponse>({
+    url: '/teacher/scales',
+    method: 'get',
+    params
+  });
+}
+
+/** 获取量表详情 */
+export function fetchTeacherScaleDetail(scaleId: number) {
+  return request<Api.Admin.ScaleVO>({
+    url: `/teacher/scales/${scaleId}`,
+    method: 'get'
+  });
+}
+
+/** 创建量表 */
+export function createTeacherScale(data: Api.Admin.ScaleRequest) {
+  return request<number>({
+    url: '/teacher/scales',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新量表 */
+export function updateTeacherScale(scaleId: number, data: Api.Admin.ScaleRequest) {
+  return request<string>({
+    url: `/teacher/scales/${scaleId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除量表 */
+export function deleteTeacherScale(scaleId: number) {
+  return request<string>({
+    url: `/teacher/scales/${scaleId}`,
+    method: 'delete'
+  });
+}
+
+/** 设置量表开放状态 */
+export function setTeacherScalePublic(scaleId: number, isPublic: boolean) {
+  return request<string>({
+    url: `/teacher/scales/${scaleId}/public`,
+    method: 'put',
+    params: { isPublic }
+  });
+}
+
+/** 设置量表启用状态 */
+export function setTeacherScaleActive(scaleId: number, isActive: boolean) {
+  return request<string>({
+    url: `/teacher/scales/${scaleId}/active`,
+    method: 'put',
+    params: { isActive }
+  });
+}
+
+/** 获取量表题目列表 */
+export function fetchTeacherScaleQuestions(scaleId: number) {
+  return request<Api.Admin.QuestionVO[]>({
+    url: `/teacher/scales/${scaleId}/questions`,
+    method: 'get'
+  });
+}
+
+/** 添加题目 */
+export function addTeacherScaleQuestion(scaleId: number, data: Api.Admin.QuestionRequest) {
+  return request<number>({
+    url: `/teacher/scales/${scaleId}/questions`,
+    method: 'post',
+    data
+  });
+}
+
+/** 更新题目 */
+export function updateTeacherScaleQuestion(questionId: number, data: Api.Admin.QuestionRequest) {
+  return request<string>({
+    url: `/teacher/scales/questions/${questionId}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除题目 */
+export function deleteTeacherScaleQuestion(questionId: number) {
+  return request<string>({
+    url: `/teacher/scales/questions/${questionId}`,
+    method: 'delete'
+  });
+}
+
+/**
+ * 教师资源管理API
+ */
+
+/** 获取资源列表 */
+export function fetchTeacherResources(params?: {
+  resourceType?: string;
+  category?: string;
+  isPublished?: boolean;
+  page?: number;
+  size?: number;
+}) {
+  return request<Api.Common.PageResult<Api.Resource.ResourceVO>>({
+    url: '/teacher/resources/list',
+    method: 'get',
+    params
+  });
+}
+
+/** 获取资源详情 */
+export function fetchTeacherResourceDetail(id: number) {
+  return request<Api.Resource.ResourceVO>({
+    url: `/teacher/resources/${id}`,
+    method: 'get'
+  });
+}
+
+/** 创建资源 */
+export function createTeacherResource(data: Api.Resource.ResourceRequest) {
+  return request<Api.Resource.ResourceVO>({
+    url: '/teacher/resources',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新资源 */
+export function updateTeacherResource(id: number, data: Api.Resource.ResourceRequest) {
+  return request<Api.Resource.ResourceVO>({
+    url: `/teacher/resources/${id}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除资源 */
+export function deleteTeacherResource(id: number) {
+  return request<void>({
+    url: `/teacher/resources/${id}`,
+    method: 'delete'
+  });
+}
+
+/** 发布/取消发布资源 */
+export function publishTeacherResource(id: number, publish: boolean) {
+  return request<void>({
+    url: `/teacher/resources/${id}/publish`,
+    method: 'post',
+    params: { publish }
+  });
+}
+
+/** 设置/取消推荐 */
+export function setTeacherResourceFeatured(id: number, featured: boolean) {
+  return request<void>({
+    url: `/teacher/resources/${id}/featured`,
+    method: 'post',
+    params: { featured }
+  });
+}

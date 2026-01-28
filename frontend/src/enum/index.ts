@@ -4,5 +4,6 @@ export enum SetupStoreId {
   Auth = 'auth-store',
   Route = 'route-store',
   Tab = 'tab-store',
-  Chat = 'chat-store'
+  Chat = 'chat-store',
+  System = 'system-store'
 }

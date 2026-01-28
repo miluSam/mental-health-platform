@@ -2,13 +2,15 @@
 import { ref } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElPopconfirm, ElTag, ElUpload } from 'element-plus';
 import type { UploadProps, UploadRawFile } from 'element-plus';
-import { fetchScaleList, deleteScale, setScalePublic, setScaleActive } from '@/service/api';
+import { fetchTeacherScaleList, deleteTeacherScale, setTeacherScalePublic, setTeacherScaleActive } from '@/service/api/teacher';
 import { useUIPaginatedTable, defaultTransform } from '@/hooks/common/table';
 import { request } from '@/service/request';
-import ScaleDrawer from '../../admin-module/scales/modules/scale-drawer.vue';
+import ScaleDrawer from './modules/scale-drawer.vue';
 import QuestionDrawer from '../../admin-module/scales/modules/question-drawer.vue';
 
 defineOptions({ name: 'TeacherScaleManage' });
+
+const apiPrefix = '/teacher/scales';
 
 const searchParams = ref<{
   page: number;
@@ -40,7 +42,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
     currentPage: searchParams.value.page,
     pageSize: searchParams.value.size
   },
-  api: () => fetchScaleList(searchParams.value as any),
+  api: () => fetchTeacherScaleList(searchParams.value as any),
   transform: response => defaultTransform(response),
   onPaginationParamsChange: params => {
     searchParams.value.page = params.currentPage || 1;
@@ -157,7 +159,7 @@ function handleManageQuestions(row: any) {
 }
 
 async function handleDelete(id: number) {
-  const { error } = await deleteScale(id);
+  const { error } = await deleteTeacherScale(id);
   if (!error) {
     ElMessage.success('删除成功');
     getData();
@@ -165,7 +167,7 @@ async function handleDelete(id: number) {
 }
 
 async function handleTogglePublic(id: number, isPublic: boolean) {
-  const { error } = await setScalePublic(id, isPublic);
+  const { error } = await setTeacherScalePublic(id, isPublic);
   if (!error) {
     ElMessage.success(isPublic ? '已对学生开放' : '已关闭开放');
     getData();
@@ -173,7 +175,7 @@ async function handleTogglePublic(id: number, isPublic: boolean) {
 }
 
 async function handleToggleActive(id: number, isActive: boolean) {
-  const { error } = await setScaleActive(id, isActive);
+  const { error } = await setTeacherScaleActive(id, isActive);
   if (!error) {
     ElMessage.success(isActive ? '已启用' : '已禁用');
     getData();
@@ -369,7 +371,8 @@ async function handleUpload(options: any) {
     <QuestionDrawer 
       v-model:visible="questionDrawerVisible" 
       :scale-id="currentScaleId" 
-      :scale-name="currentScaleName" 
+      :scale-name="currentScaleName"
+      :api-prefix="apiPrefix"
     />
   </div>
 </template>
