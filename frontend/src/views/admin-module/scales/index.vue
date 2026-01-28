@@ -61,15 +61,6 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
       )
     },
     {
-      prop: 'isPublic',
-      label: '开放',
-      width: 80,
-      align: 'center',
-      formatter: row => (
-        <ElTag type={row.isPublic ? 'success' : 'info'}>{row.isPublic ? '是' : '否'}</ElTag>
-      )
-    },
-    {
       prop: 'createdTime',
       label: '创建时间',
       width: 160,
@@ -88,14 +79,6 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
           </ElButton>
           <ElButton type="info" link size="small" onClick={() => handleManageQuestions(row)}>
             题目
-          </ElButton>
-          <ElButton
-            type={row.isPublic ? 'warning' : 'success'}
-            link
-            size="small"
-            onClick={() => handleTogglePublic(row.id, !row.isPublic)}
-          >
-            {row.isPublic ? '关闭' : '开放'}
           </ElButton>
           <ElButton
             type={row.isActive ? 'warning' : 'success'}
