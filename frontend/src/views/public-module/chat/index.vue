@@ -370,9 +370,24 @@ onUnmounted(() => {
               <span class="conv-time">{{ formatTime(conv.lastTime) }}</span>
             </div>
             <div class="conv-preview">
-              <ElTag size="small" :type="conv.userType === 'TEACHER' ? 'success' : 'info'">
-                {{ conv.userType === 'TEACHER' ? '教师' : '学生' }}
-              </ElTag>
+              <div class="conv-tags-row">
+                <ElTag size="small" :type="conv.userType === 'TEACHER' ? 'success' : 'info'">
+                  {{ conv.userType === 'TEACHER' ? '教师' : '学生' }}
+                </ElTag>
+                <ElTooltip
+                  v-if="conv.certifications?.length"
+                  :content="conv.certifications.join('、')"
+                  placement="top"
+                  :disabled="conv.certifications.length <= 1 && conv.certifications[0]?.length <= 8"
+                >
+                  <span class="cert-tags-inline">
+                    <ElTag v-for="cert in conv.certifications.slice(0, 2)" :key="cert" size="small" type="warning">
+                      {{ cert.length > 8 ? cert.substring(0, 8) + '...' : cert }}
+                    </ElTag>
+                    <span v-if="conv.certifications.length > 2" class="more-certs">+{{ conv.certifications.length - 2 }}</span>
+                  </span>
+                </ElTooltip>
+              </div>
               <span class="preview-text">{{ conv.lastMessage }}</span>
             </div>
           </div>
@@ -390,9 +405,24 @@ onUnmounted(() => {
       <template v-if="currentPartner">
         <div class="chat-header">
           <span class="partner-name">{{ currentPartner.name }}</span>
-          <ElTag size="small" :type="currentPartner.userType === 'TEACHER' ? 'success' : 'info'">
-            {{ currentPartner.userType === 'TEACHER' ? '教师' : '学生' }}
-          </ElTag>
+          <div class="header-tags-row">
+            <ElTag size="small" :type="currentPartner.userType === 'TEACHER' ? 'success' : 'info'">
+              {{ currentPartner.userType === 'TEACHER' ? '教师' : '学生' }}
+            </ElTag>
+            <ElTooltip
+              v-if="currentPartner.certifications?.length"
+              :content="currentPartner.certifications.join('、')"
+              placement="bottom"
+              :disabled="currentPartner.certifications.length <= 2"
+            >
+              <span class="cert-tags-inline">
+                <ElTag v-for="cert in currentPartner.certifications.slice(0, 3)" :key="cert" size="small" type="warning">
+                  {{ cert }}
+                </ElTag>
+                <span v-if="currentPartner.certifications.length > 3" class="more-certs">+{{ currentPartner.certifications.length - 3 }}</span>
+              </span>
+            </ElTooltip>
+          </div>
         </div>
         
         <div class="message-list" ref="messageListRef" v-loading="loading">
@@ -479,9 +509,24 @@ onUnmounted(() => {
           <ElAvatar :size="40">{{ user.name?.charAt(0) }}</ElAvatar>
           <div class="user-info">
             <span class="user-name">{{ user.name }}</span>
-            <ElTag size="small" :type="user.userType === 'TEACHER' ? 'success' : 'info'">
-              {{ user.userType === 'TEACHER' ? '教师' : '学生' }}
-            </ElTag>
+            <div class="user-tags-row">
+              <ElTag size="small" :type="user.userType === 'TEACHER' ? 'success' : 'info'">
+                {{ user.userType === 'TEACHER' ? '教师' : '学生' }}
+              </ElTag>
+              <ElTooltip
+                v-if="user.certifications?.length"
+                :content="user.certifications.join('、')"
+                placement="top"
+                :disabled="user.certifications.length <= 2"
+              >
+                <span class="cert-tags-inline">
+                  <ElTag v-for="cert in user.certifications.slice(0, 2)" :key="cert" size="small" type="warning">
+                    {{ cert.length > 8 ? cert.substring(0, 8) + '...' : cert }}
+                  </ElTag>
+                  <span v-if="user.certifications.length > 2" class="more-certs">+{{ user.certifications.length - 2 }}</span>
+                </span>
+              </ElTooltip>
+            </div>
           </div>
         </div>
       </div>
@@ -602,12 +647,19 @@ onUnmounted(() => {
 
 .conv-preview {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.conv-tags-row {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .preview-text {
-  flex: 1;
   font-size: 13px;
   color: #909399;
   overflow: hidden;
@@ -759,11 +811,38 @@ onUnmounted(() => {
 .user-info {
   margin-left: 12px;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .user-name {
   font-weight: 500;
+}
+
+.user-tags-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.cert-tags-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.more-certs {
+  font-size: 12px;
+  color: #e6a23c;
+  font-weight: 500;
+}
+
+.header-tags-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 </style>

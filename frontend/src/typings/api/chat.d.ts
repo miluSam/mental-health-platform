@@ -22,6 +22,7 @@ declare namespace Api {
       lastMessage: string;
       lastTime: string;
       unreadCount: number;
+      certifications?: string[]; // 已认证的资质名称列表
     }
     
     interface ChatSendRequest {

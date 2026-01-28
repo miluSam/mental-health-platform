@@ -104,6 +104,9 @@ const feedbackTypes = [
   { label: '功能建议', value: 'FEATURE_REQUEST' }
 ];
 
+// 已认证资质列表（教师个人信息展示用）
+const approvedCertifications = ref<string[]>([]);
+
 // 加载用户信息
 async function loadUserProfile() {
   loading.value = true;
@@ -138,6 +141,20 @@ async function loadUserProfile() {
     console.error('加载用户信息失败:', error);
   } finally {
     loading.value = false;
+  }
+}
+
+// 加载已认证资质（教师用）
+async function loadApprovedCertifications() {
+  try {
+    const { data, error } = await fetchMyApplications();
+    if (!error && data) {
+      approvedCertifications.value = data
+        .filter(item => item.status === 'APPROVED')
+        .map(item => item.certificateName);
+    }
+  } catch (error) {
+    console.error('加载已认证资质失败:', error);
   }
 }
 
@@ -466,6 +483,10 @@ function getConsultationStatusType(status: string) {
 
 onMounted(() => {
   loadUserProfile();
+  // 教师加载已认证资质
+  if (authStore.userInfo.userType === 'TEACHER') {
+    loadApprovedCertifications();
+  }
 });
 </script>
 
@@ -591,6 +612,25 @@ onMounted(() => {
                         :rows="3"
                         placeholder="请输入咨询擅长领域"
                       />
+                    </ElFormItem>
+                  </ElCol>
+                </ElRow>
+
+                <ElRow v-if="approvedCertifications.length > 0" :gutter="20">
+                  <ElCol :span="24">
+                    <ElFormItem label="已认证资质">
+                      <div class="certification-tags">
+                        <ElTag
+                          v-for="cert in approvedCertifications"
+                          :key="cert"
+                          type="success"
+                          effect="light"
+                          class="mr-2 mb-2"
+                        >
+                          <el-icon class="mr-1"><icon-local-activity /></el-icon>
+                          {{ cert }}
+                        </ElTag>
+                      </div>
                     </ElFormItem>
                   </ElCol>
                 </ElRow>
@@ -1314,5 +1354,16 @@ onMounted(() => {
 
 .upload-placeholder-small:hover {
   border-color: #409eff;
+}
+
+.certification-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.certification-tags .el-tag {
+  display: inline-flex;
+  align-items: center;
 }
 </style>
