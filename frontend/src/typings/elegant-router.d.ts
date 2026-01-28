@@ -36,6 +36,7 @@ declare module "@elegant-router/types" {
     "500": "/500";
     "admin-module": "/admin-module";
     "admin-module_assessments": "/admin-module/assessments";
+    "admin-module_certifications": "/admin-module/certifications";
     "admin-module_data": "/admin-module/data";
     "admin-module_feedback": "/admin-module/feedback";
     "admin-module_resources": "/admin-module/resources";
@@ -144,6 +145,7 @@ declare module "@elegant-router/types" {
     | "iframe-page"
     | "login"
     | "admin-module_assessments"
+    | "admin-module_certifications"
     | "admin-module_data"
     | "admin-module_feedback"
     | "admin-module_resources"

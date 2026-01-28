@@ -10,6 +10,8 @@ import {
   fetchInterventionRecords
 } from '@/service/api/user';
 import { fetchTeacherAppointments, fetchConsultationStats } from '@/service/api/consultation';
+import { submitCertificationApplication, fetchMyApplications } from '@/service/api/certification';
+import { localStg } from '@/utils/storage';
 
 defineOptions({ name: 'UserCenter' });
 
@@ -64,6 +66,26 @@ const consultationStats = ref<Api.Consultation.ConsultationStats>({
   thisMonthCount: 0,
   thisWeekCount: 0
 });
+
+// 认证申请相关
+const certificationApplications = ref<Api.Certification.CertificationVO[]>([]);
+const showApplyDialog = ref(false);
+const applyForm = ref<Api.Certification.ApplyRequest>({
+  certificationType: 'COUNSELOR',
+  certificateName: '',
+  certificateNo: '',
+  issuingAuthority: '',
+  issueDate: '',
+  expiryDate: '',
+  certificateImage: '',
+  idCardFront: '',
+  idCardBack: '',
+  additionalMaterials: [],
+  applicationReason: ''
+});
+const uploadLoading = ref(false);
+const previewVisible = ref(false);
+const previewImage = ref('');
 
 // 加载用户信息
 async function loadUserProfile() {
@@ -150,6 +172,118 @@ async function loadConsultationStats() {
   }
 }
 
+// 加载认证申请列表
+async function loadCertificationApplications() {
+  try {
+    const { data, error } = await fetchMyApplications();
+    if (!error && data) {
+      certificationApplications.value = data;
+    }
+  } catch (error) {
+    console.error('加载认证申请失败:', error);
+  }
+}
+
+// 打开申请弹窗
+function openApplyDialog() {
+  applyForm.value = {
+    certificationType: 'COUNSELOR',
+    certificateName: '',
+    certificateNo: '',
+    issuingAuthority: '',
+    issueDate: '',
+    expiryDate: '',
+    certificateImage: '',
+    idCardFront: '',
+    idCardBack: '',
+    additionalMaterials: [],
+    applicationReason: ''
+  };
+  showApplyDialog.value = true;
+}
+
+// 上传图片
+async function handleUploadImage(file: File, field: 'certificateImage' | 'idCardFront' | 'idCardBack') {
+  uploadLoading.value = true;
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const baseUrl = import.meta.env.DEV ? 'http://localhost:8080/api' : '';
+    const token = localStg.get('token') || '';
+    
+    const response = await fetch(`${baseUrl}/upload/image`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      },
+      body: formData
+    });
+    
+    const result = await response.json();
+    if (result.code === 200 && result.data) {
+      applyForm.value[field] = result.data;
+      ElMessage.success('上传成功');
+    } else {
+      ElMessage.error(result.message || '上传失败');
+    }
+  } catch (error) {
+    ElMessage.error('上传失败');
+  } finally {
+    uploadLoading.value = false;
+  }
+  return false;
+}
+
+// 预览图片
+function handlePreview(url: string) {
+  previewImage.value = getImageUrl(url);
+  previewVisible.value = true;
+}
+
+// 获取图片完整URL
+function getImageUrl(url: string) {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  const baseUrl = import.meta.env.DEV ? 'http://localhost:8080/api' : '';
+  return baseUrl + url;
+}
+
+// 提交认证申请
+async function handleSubmitApplication() {
+  if (!applyForm.value.certificateName) {
+    ElMessage.error('请输入证书名称');
+    return;
+  }
+  if (!applyForm.value.certificateImage) {
+    ElMessage.error('请上传证书照片');
+    return;
+  }
+  
+  loading.value = true;
+  try {
+    const { error } = await submitCertificationApplication(applyForm.value);
+    if (!error) {
+      ElMessage.success('申请提交成功，请等待审核');
+      showApplyDialog.value = false;
+      loadCertificationApplications();
+    }
+  } catch (error) {
+    console.error('提交申请失败:', error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function getCertStatusType(status: string) {
+  const typeMap: Record<string, 'info' | 'warning' | 'success' | 'danger'> = {
+    PENDING: 'warning',
+    APPROVED: 'success',
+    REJECTED: 'danger'
+  };
+  return typeMap[status] || 'info';
+}
+
 // 更新个人信息
 async function handleUpdateInfo() {
   loading.value = true;
@@ -224,6 +358,8 @@ function handleTabChange(tabName: string | number) {
   } else if (tabName === 'consultation') {
     loadConsultationRecords();
     loadConsultationStats();
+  } else if (tabName === 'certification') {
+    loadCertificationApplications();
   }
 }
 
@@ -636,8 +772,162 @@ onMounted(() => {
             </div>
           </div>
         </ElTabPane>
+
+        <!-- 资质认证 - 仅教师可见 -->
+        <ElTabPane v-if="authStore.userInfo.userType === 'TEACHER'" label="资质认证" name="certification">
+          <div class="certification-container">
+            <div class="section-header">
+              <span class="section-title">我的认证申请</span>
+              <ElButton type="primary" @click="openApplyDialog">
+                <template #icon><icon-local-activity /></template>
+                申请认证
+              </ElButton>
+            </div>
+            
+            <ElTable :data="certificationApplications" stripe>
+              <ElTableColumn prop="certificationTypeText" label="认证类型" width="150" />
+              <ElTableColumn prop="certificateName" label="证书名称" min-width="180" />
+              <ElTableColumn prop="certificateNo" label="证书编号" width="150" />
+              <ElTableColumn prop="issuingAuthority" label="发证机构" width="150" />
+              <ElTableColumn prop="statusText" label="状态" width="100" align="center">
+                <template #default="{ row }">
+                  <ElTag :type="getCertStatusType(row.status)" size="small">
+                    {{ row.statusText }}
+                  </ElTag>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn prop="createdTime" label="申请时间" width="180" />
+              <ElTableColumn label="操作" width="150" align="center">
+                <template #default="{ row }">
+                  <ElButton type="primary" link @click="handlePreview(row.certificateImage)">
+                    查看证书
+                  </ElButton>
+                  <ElPopover v-if="row.status === 'REJECTED'" placement="top" :width="300" trigger="hover">
+                    <template #reference>
+                      <ElButton type="danger" link>拒绝原因</ElButton>
+                    </template>
+                    <div>{{ row.reviewComment || '未说明' }}</div>
+                  </ElPopover>
+                </template>
+              </ElTableColumn>
+            </ElTable>
+            <ElEmpty v-if="certificationApplications.length === 0" description="暂无认证申请记录" />
+          </div>
+        </ElTabPane>
       </ElTabs>
     </ElCard>
+
+    <!-- 认证申请弹窗 -->
+    <ElDialog v-model="showApplyDialog" title="申请资质认证" width="700px" destroy-on-close>
+      <ElForm :model="applyForm" label-width="120px">
+        <ElFormItem label="认证类型" required>
+          <ElRadioGroup v-model="applyForm.certificationType">
+            <ElRadio value="COUNSELOR">心理咨询师认证</ElRadio>
+            <ElRadio value="QUALIFICATION">教师资质认证</ElRadio>
+          </ElRadioGroup>
+        </ElFormItem>
+        
+        <ElFormItem label="证书名称" required>
+          <ElInput v-model="applyForm.certificateName" placeholder="如：国家二级心理咨询师" />
+        </ElFormItem>
+        
+        <ElFormItem label="证书编号">
+          <ElInput v-model="applyForm.certificateNo" placeholder="请输入证书编号" />
+        </ElFormItem>
+        
+        <ElFormItem label="发证机构">
+          <ElInput v-model="applyForm.issuingAuthority" placeholder="请输入发证机构" />
+        </ElFormItem>
+        
+        <ElRow :gutter="20">
+          <ElCol :span="12">
+            <ElFormItem label="发证日期">
+              <ElDatePicker
+                v-model="applyForm.issueDate"
+                type="date"
+                placeholder="选择发证日期"
+                value-format="YYYY-MM-DD"
+                class="w-full"
+              />
+            </ElFormItem>
+          </ElCol>
+          <ElCol :span="12">
+            <ElFormItem label="有效期至">
+              <ElDatePicker
+                v-model="applyForm.expiryDate"
+                type="date"
+                placeholder="选择有效期"
+                value-format="YYYY-MM-DD"
+                class="w-full"
+              />
+            </ElFormItem>
+          </ElCol>
+        </ElRow>
+        
+        <ElFormItem label="证书照片" required>
+          <div class="upload-area">
+            <ElUpload
+              class="cert-uploader"
+              :show-file-list="false"
+              :before-upload="(file: File) => handleUploadImage(file, 'certificateImage')"
+              accept="image/*"
+            >
+              <img v-if="applyForm.certificateImage" :src="getImageUrl(applyForm.certificateImage)" class="upload-preview" />
+              <div v-else class="upload-placeholder">
+                <div class="upload-icon">+</div>
+                <div class="upload-text">上传证书照片</div>
+              </div>
+            </ElUpload>
+          </div>
+        </ElFormItem>
+        
+        <ElFormItem label="身份证照片">
+          <div class="upload-row">
+            <ElUpload
+              class="id-uploader"
+              :show-file-list="false"
+              :before-upload="(file: File) => handleUploadImage(file, 'idCardFront')"
+              accept="image/*"
+            >
+              <img v-if="applyForm.idCardFront" :src="getImageUrl(applyForm.idCardFront)" class="upload-preview-small" />
+              <div v-else class="upload-placeholder-small">
+                <div class="upload-text">身份证正面</div>
+              </div>
+            </ElUpload>
+            <ElUpload
+              class="id-uploader"
+              :show-file-list="false"
+              :before-upload="(file: File) => handleUploadImage(file, 'idCardBack')"
+              accept="image/*"
+            >
+              <img v-if="applyForm.idCardBack" :src="getImageUrl(applyForm.idCardBack)" class="upload-preview-small" />
+              <div v-else class="upload-placeholder-small">
+                <div class="upload-text">身份证背面</div>
+              </div>
+            </ElUpload>
+          </div>
+        </ElFormItem>
+        
+        <ElFormItem label="申请说明">
+          <ElInput
+            v-model="applyForm.applicationReason"
+            type="textarea"
+            :rows="3"
+            placeholder="请简要说明申请原因（选填）"
+          />
+        </ElFormItem>
+      </ElForm>
+      
+      <template #footer>
+        <ElButton @click="showApplyDialog = false">取消</ElButton>
+        <ElButton type="primary" :loading="loading" @click="handleSubmitApplication">提交申请</ElButton>
+      </template>
+    </ElDialog>
+
+    <!-- 图片预览 -->
+    <ElDialog v-model="previewVisible" title="查看图片" width="800px">
+      <img :src="previewImage" style="width: 100%;" />
+    </ElDialog>
   </div>
 </template>
 
@@ -769,5 +1059,87 @@ onMounted(() => {
 
 .status-item.cancelled .status-count {
   color: #f56c6c;
+}
+
+.certification-container {
+  padding: 20px 0;
+}
+
+.upload-area {
+  display: flex;
+  gap: 16px;
+}
+
+.cert-uploader {
+  width: 200px;
+  height: 150px;
+}
+
+.upload-preview {
+  width: 200px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.upload-placeholder {
+  width: 200px;
+  height: 150px;
+  border: 2px dashed #dcdfe6;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.upload-placeholder:hover {
+  border-color: #409eff;
+}
+
+.upload-icon {
+  font-size: 32px;
+  color: #909399;
+}
+
+.upload-text {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 8px;
+}
+
+.upload-row {
+  display: flex;
+  gap: 16px;
+}
+
+.id-uploader {
+  width: 150px;
+  height: 100px;
+}
+
+.upload-preview-small {
+  width: 150px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.upload-placeholder-small {
+  width: 150px;
+  height: 100px;
+  border: 2px dashed #dcdfe6;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.upload-placeholder-small:hover {
+  border-color: #409eff;
 }
 </style>

@@ -65,6 +65,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'admin-module_certifications',
+        path: '/admin-module/certifications',
+        component: 'view.admin-module_certifications',
+        meta: {
+          title: 'admin-module_certifications',
+          i18nKey: 'route.admin-module_certifications'
+        }
+      },
+      {
         name: 'admin-module_data',
         path: '/admin-module/data',
         component: 'view.admin-module_data',

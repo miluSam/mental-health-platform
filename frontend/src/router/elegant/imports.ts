@@ -21,6 +21,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "iframe-page": () => import("@/views/_builtin/iframe-page/[url].vue"),
   login: () => import("@/views/_builtin/login/index.vue"),
   "admin-module_assessments": () => import("@/views/admin-module/assessments/index.vue"),
+  "admin-module_certifications": () => import("@/views/admin-module/certifications/index.vue"),
   "admin-module_data": () => import("@/views/admin-module/data/index.vue"),
   "admin-module_feedback": () => import("@/views/admin-module/feedback/index.vue"),
   "admin-module_resources": () => import("@/views/admin-module/resources/index.vue"),

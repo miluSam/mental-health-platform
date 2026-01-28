@@ -189,7 +189,8 @@ const local: App.I18n.Schema = {
     'admin-module_system': '系统设置',
     'admin-module_data': '数据管理',
     'admin-module_resources': '资源管理',
-    'admin-module_feedback': '反馈管理'
+    'admin-module_feedback': '反馈管理',
+    'admin-module_certifications': '认证审核'
   },
   page: {
     'function_multi-tab': '多标签页',
