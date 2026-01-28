@@ -335,9 +335,12 @@ public class DataManageServiceImpl implements DataManageService {
             // 获取mysql命令路径
             String mysqlCmd = getMysqlCommand("mysql");
             
-            // 构建mysql恢复命令 - 使用输入重定向而不是 -e source
+            log.info("执行数据库恢复命令，备份文件: {}", backupFile.toAbsolutePath());
+            
+            // 构建命令参数列表，添加 --no-defaults 跳过配置文件避免 sql_mode 解析问题
             List<String> command = new ArrayList<>();
             command.add(mysqlCmd);
+            command.add("--no-defaults");
             command.add("-h" + host);
             command.add("-P" + port);
             command.add("-u" + dbUsername);
@@ -346,26 +349,47 @@ public class DataManageServiceImpl implements DataManageService {
             }
             command.add(dbName);
             
-            log.info("执行数据库恢复命令...");
             ProcessBuilder pb = new ProcessBuilder(command);
-            // 将备份文件作为标准输入重定向给mysql命令
             pb.redirectInput(backupFile.toFile());
-            pb.redirectErrorStream(true);
             Process process = pb.start();
             
-            // 读取输出
-            StringBuilder output = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    output.append(line).append("\n");
+            // 读取标准输出和错误输出
+            StringBuilder stdout = new StringBuilder();
+            StringBuilder stderr = new StringBuilder();
+            
+            Thread stdoutThread = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        stdout.append(line).append("\n");
+                    }
+                } catch (Exception e) {
+                    stdout.append("读取stdout异常: ").append(e.getMessage());
                 }
-            }
+            });
+            
+            Thread stderrThread = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        stderr.append(line).append("\n");
+                    }
+                } catch (Exception e) {
+                    stderr.append("读取stderr异常: ").append(e.getMessage());
+                }
+            });
+            
+            stdoutThread.start();
+            stderrThread.start();
             
             int exitCode = process.waitFor();
+            stdoutThread.join(5000);
+            stderrThread.join(5000);
+            
             if (exitCode != 0) {
-                log.error("数据库恢复失败，退出码: {}, 输出: {}", exitCode, output);
-                throw new RuntimeException("数据库恢复失败: " + output);
+                String errorMsg = stderr.length() > 0 ? stderr.toString() : stdout.toString();
+                log.error("数据库恢复失败，退出码: {}, stderr: {}, stdout: {}", exitCode, stderr, stdout);
+                throw new RuntimeException("数据库恢复失败: " + errorMsg);
             }
             
             log.info("数据库恢复成功: {}", backupFile.toAbsolutePath());
