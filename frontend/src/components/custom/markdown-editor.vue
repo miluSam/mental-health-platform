@@ -162,52 +162,92 @@ defineExpose({
 .markdown-editor {
   border: 1px solid var(--el-border-color);
   border-radius: 4px;
-  width: 100%;
-  max-width: 100%;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 :deep(.vditor) {
   --toolbar-background-color: var(--el-bg-color);
   --panel-background-color: var(--el-bg-color);
+  width: 100% !important;
   max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
 :deep(.vditor-toolbar) {
   border-bottom: 1px solid var(--el-border-color);
   flex-wrap: wrap;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 :deep(.vditor-content) {
+  width: 100% !important;
   max-width: 100% !important;
+  min-width: 0 !important;
   overflow-x: hidden !important;
+  box-sizing: border-box !important;
 }
 
 :deep(.vditor-ir) {
+  width: 100% !important;
   max-width: 100% !important;
+  min-width: 0 !important;
   overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+:deep(.vditor-ir pre.vditor-reset) {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
 }
 
 :deep(.vditor-sv) {
+  width: 100% !important;
   max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
 :deep(.vditor-wysiwyg) {
+  width: 100% !important;
   max-width: 100% !important;
+  min-width: 0 !important;
   overflow-x: hidden !important;
+  box-sizing: border-box !important;
 }
 
 :deep(.vditor-reset) {
+  width: 100% !important;
   max-width: 100% !important;
+  min-width: 0 !important;
   overflow-x: hidden !important;
+  box-sizing: border-box !important;
 }
 
 :deep(pre) {
   max-width: 100% !important;
   overflow-x: auto !important;
+  white-space: pre-wrap !important;
+  word-wrap: break-word !important;
 }
 
 :deep(img) {
   max-width: 100% !important;
+  height: auto !important;
+}
+
+:deep(table) {
+  max-width: 100% !important;
+  display: block !important;
+  overflow-x: auto !important;
 }
 </style>

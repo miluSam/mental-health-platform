@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
-import { fetchPublishedResources, fetchResourceDetail, likeResource, fetchEnabledHelpContacts } from '@/service/api';
+import { fetchPublishedResources, fetchResourceDetail, likeResource, unlikeResource, fetchLikedResourceIds, fetchEnabledHelpContacts } from '@/service/api';
 import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 
@@ -16,12 +16,47 @@ const contentRef = ref<HTMLDivElement>();
 
 const contacts = ref<Api.HelpContact.HelpContactVO[]>([]);
 
+// 用户已点赞的资源ID集合
+const likedResourceIds = ref<Set<number>>(new Set());
+
 // 获取后端基础URL（用于图片显示）
 const getImageUrl = (url: string) => {
   if (!url) return '';
   if (url.startsWith('http')) return url;
   const baseUrl = import.meta.env.VITE_SERVICE_BASE_URL || 'http://localhost:8080/api';
   return baseUrl.replace('/api', '') + url;
+};
+
+// 从Markdown内容中提取第一张图片URL
+const extractFirstImage = (content: string): string | null => {
+  if (!content) return null;
+  // 匹配 Markdown 图片语法 ![alt](url) 或 HTML img 标签
+  const mdImageRegex = /!\[.*?\]\((.*?)\)/;
+  const htmlImageRegex = /<img[^>]+src=["']([^"']+)["']/i;
+  
+  const mdMatch = content.match(mdImageRegex);
+  if (mdMatch && mdMatch[1]) {
+    return mdMatch[1];
+  }
+  
+  const htmlMatch = content.match(htmlImageRegex);
+  if (htmlMatch && htmlMatch[1]) {
+    return htmlMatch[1];
+  }
+  
+  return null;
+};
+
+// 获取文章封面：优先使用thumbnail，其次使用文内第一张图片
+const getCoverImage = (item: Api.Resource.ResourceVO): string | null => {
+  if (item.thumbnail) {
+    return getImageUrl(item.thumbnail);
+  }
+  const firstImage = extractFirstImage(item.content || '');
+  if (firstImage) {
+    return getImageUrl(firstImage);
+  }
+  return null;
 };
 
 async function loadResources() {
@@ -35,10 +70,28 @@ async function loadResources() {
     });
     if (!error && data) {
       resources.value = data.records || [];
+      // 加载点赞状态
+      if (resources.value.length > 0) {
+        await loadLikedStatus();
+      }
     }
   } finally {
     loading.value = false;
   }
+}
+
+// 加载用户点赞状态
+async function loadLikedStatus() {
+  const ids = resources.value.map(r => r.id);
+  const { data, error } = await fetchLikedResourceIds(ids);
+  if (!error && data) {
+    likedResourceIds.value = new Set(data);
+  }
+}
+
+// 检查是否已点赞
+function isLiked(resourceId: number): boolean {
+  return likedResourceIds.value.has(resourceId);
 }
 
 async function handleViewResource(resource: Api.Resource.ResourceVO) {
@@ -66,13 +119,34 @@ async function handleViewResource(resource: Api.Resource.ResourceVO) {
 }
 
 async function handleLike(resource: Api.Resource.ResourceVO) {
-  const { error } = await likeResource(resource.id);
-  if (!error) {
-    resource.likeCount = (resource.likeCount || 0) + 1;
-    if (currentResource.value && currentResource.value.id === resource.id) {
-      currentResource.value.likeCount = resource.likeCount;
+  const resourceId = resource.id;
+  
+  if (isLiked(resourceId)) {
+    // 已点赞，执行取消点赞
+    const { data, error } = await unlikeResource(resourceId);
+    if (!error && data?.unliked) {
+      likedResourceIds.value.delete(resourceId);
+      resource.likeCount = Math.max(0, (resource.likeCount || 1) - 1);
+      if (currentResource.value && currentResource.value.id === resourceId) {
+        currentResource.value.likeCount = resource.likeCount;
+      }
+      ElMessage.success('已取消点赞');
     }
-    ElMessage.success('点赞成功');
+  } else {
+    // 未点赞，执行点赞
+    const { data, error } = await likeResource(resourceId);
+    if (!error) {
+      if (data?.liked) {
+        likedResourceIds.value.add(resourceId);
+        resource.likeCount = (resource.likeCount || 0) + 1;
+        if (currentResource.value && currentResource.value.id === resourceId) {
+          currentResource.value.likeCount = resource.likeCount;
+        }
+        ElMessage.success('点赞成功');
+      } else {
+        ElMessage.warning(data?.message || '您已经点过赞了');
+      }
+    }
   }
 }
 
@@ -146,9 +220,9 @@ onMounted(() => {
               shadow="hover"
             >
               <div class="resource-cover">
-                <img v-if="item.thumbnail" :src="getImageUrl(item.thumbnail)" alt="" class="cover-img" />
-                <div v-else class="cover-placeholder">
-                  <i :class="getResourceIcon(item.resourceType)" class="text-48px text-gray-300" />
+                <img v-if="getCoverImage(item)" :src="getCoverImage(item)!" alt="" class="cover-img" />
+                <div v-else class="cover-title-placeholder">
+                  <span class="placeholder-title">{{ item.title }}</span>
                 </div>
                 <ElTag v-if="item.isFeatured" type="warning" size="small" class="featured-tag">推荐</ElTag>
               </div>
@@ -158,13 +232,20 @@ onMounted(() => {
                   <ElTag v-for="tag in item.tags.split(',').slice(0, 3)" :key="tag" size="small" type="info">{{ tag.trim() }}</ElTag>
                 </div>
                 <div class="resource-meta">
-                  <span class="meta-item"><i class="i-carbon-user" />{{ item.createdByName }}</span>
-                  <span class="meta-item"><i class="i-carbon-view" />{{ item.viewCount || 0 }}</span>
-                  <span class="meta-item"><i class="i-carbon-thumbs-up" />{{ item.likeCount || 0 }}</span>
+                  <span class="meta-item"><i class="i-carbon-user" />作者: {{ item.createdByName }}</span>
+                  <span class="meta-item"><i class="i-carbon-view" />浏览: {{ item.viewCount || 0 }}</span>
+                  <span class="meta-item"><i class="i-carbon-thumbs-up" />点赞: {{ item.likeCount || 0 }}</span>
                 </div>
                 <div class="resource-actions">
                   <ElButton type="primary" size="small" @click="handleViewResource(item)">阅读全文</ElButton>
-                  <ElButton size="small" @click="handleLike(item)"><i class="i-carbon-thumbs-up mr-4px" />点赞</ElButton>
+                  <ElButton 
+                    size="small" 
+                    :type="isLiked(item.id) ? 'danger' : 'default'"
+                    @click="handleLike(item)"
+                  >
+                    <i :class="isLiked(item.id) ? 'i-carbon-thumbs-up-filled' : 'i-carbon-thumbs-up'" class="mr-4px" />
+                    {{ isLiked(item.id) ? '已点赞' : '点赞' }}
+                  </ElButton>
                 </div>
               </div>
             </ElCard>
@@ -188,7 +269,7 @@ onMounted(() => {
                 <h3 class="technique-title">{{ item.title }}</h3>
                 <p class="technique-desc">{{ item.content?.replace(/[#*`]/g, '').substring(0, 150) }}...</p>
                 <div class="technique-footer">
-                  <span class="text-gray-400 text-12px">{{ item.createdByName }} · 浏览 {{ item.viewCount || 0 }}</span>
+                  <span class="text-gray-400 text-12px">{{ item.createdByName }} · 浏览 {{ item.viewCount || 0 }} · 点赞 {{ item.likeCount || 0 }}</span>
                   <ElButton type="primary" link @click="handleViewResource(item)">查看详情 →</ElButton>
                 </div>
               </div>
@@ -247,8 +328,12 @@ onMounted(() => {
       </div>
       <template #footer>
         <ElButton @click="detailDialogVisible = false">关闭</ElButton>
-        <ElButton type="primary" @click="handleLike(currentResource!)">
-          <i class="i-carbon-thumbs-up mr-4px" />点赞
+        <ElButton 
+          :type="currentResource && isLiked(currentResource.id) ? 'danger' : 'primary'" 
+          @click="handleLike(currentResource!)"
+        >
+          <i :class="currentResource && isLiked(currentResource.id) ? 'i-carbon-thumbs-up-filled' : 'i-carbon-thumbs-up'" class="mr-4px" />
+          {{ currentResource && isLiked(currentResource.id) ? '已点赞' : '点赞' }} ({{ currentResource?.likeCount || 0 }})
         </ElButton>
       </template>
     </ElDialog>
@@ -287,6 +372,29 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.cover-title-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--el-color-primary-light-8) 0%, var(--el-color-primary-light-5) 100%);
+}
+
+.placeholder-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-color-primary-dark-2);
+  text-align: center;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }
 
 .featured-tag {

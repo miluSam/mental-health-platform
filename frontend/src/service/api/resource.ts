@@ -29,9 +29,34 @@ export function fetchResourceDetail(id: number) {
 
 /** 点赞资源 */
 export function likeResource(id: number) {
-  return request<void>({
+  return request<{ liked: boolean; message: string }>({
     url: `/resources/${id}/like`,
     method: 'post'
+  });
+}
+
+/** 取消点赞 */
+export function unlikeResource(id: number) {
+  return request<{ unliked: boolean; message: string }>({
+    url: `/resources/${id}/like`,
+    method: 'delete'
+  });
+}
+
+/** 检查是否已点赞 */
+export function checkLiked(id: number) {
+  return request<boolean>({
+    url: `/resources/${id}/liked`,
+    method: 'get'
+  });
+}
+
+/** 批量检查点赞状态 */
+export function fetchLikedResourceIds(resourceIds: number[]) {
+  return request<number[]>({
+    url: '/resources/liked-ids',
+    method: 'post',
+    data: resourceIds
   });
 }
 

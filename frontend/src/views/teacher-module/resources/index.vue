@@ -61,6 +61,29 @@ const getImageUrl = (url: string) => {
   return baseUrl.replace('/api', '') + url;
 };
 
+// 从Markdown内容中提取第一张图片URL
+const extractFirstImage = (content: string): string | null => {
+  if (!content) return null;
+  const mdImageRegex = /!\[.*?\]\((.*?)\)/;
+  const htmlImageRegex = /<img[^>]+src=["']([^"']+)["']/i;
+  
+  const mdMatch = content.match(mdImageRegex);
+  if (mdMatch && mdMatch[1]) return mdMatch[1];
+  
+  const htmlMatch = content.match(htmlImageRegex);
+  if (htmlMatch && htmlMatch[1]) return htmlMatch[1];
+  
+  return null;
+};
+
+// 获取文章封面
+const getCoverImage = (row: Api.Resource.ResourceVO): string | null => {
+  if (row.thumbnail) return getImageUrl(row.thumbnail);
+  const firstImage = extractFirstImage(row.content || '');
+  if (firstImage) return getImageUrl(firstImage);
+  return null;
+};
+
 async function loadResources() {
   loading.value = true;
   try {
@@ -285,8 +308,10 @@ onMounted(() => {
       <ElTable :data="resources" v-loading="loading" stripe>
         <ElTableColumn label="封面" width="100">
           <template #default="{ row }">
-            <ElImage v-if="row.thumbnail" :src="getImageUrl(row.thumbnail)" fit="cover" style="width: 60px; height: 40px; border-radius: 4px;" />
-            <span v-else class="text-gray-400">无封面</span>
+            <ElImage v-if="getCoverImage(row)" :src="getCoverImage(row)!" fit="cover" style="width: 60px; height: 40px; border-radius: 4px;" />
+            <div v-else class="title-cover">
+              <span>{{ row.title.substring(0, 6) }}</span>
+            </div>
           </template>
         </ElTableColumn>
         <ElTableColumn prop="title" label="标题" min-width="200" show-overflow-tooltip />
@@ -382,6 +407,41 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.title-cover {
+  width: 60px;
+  height: 40px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--el-color-primary-light-8) 0%, var(--el-color-primary-light-5) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--el-color-primary-dark-2);
+  text-align: center;
+  overflow: hidden;
+  padding: 2px;
+}
+
+.editor-wrapper {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.editor-form-item {
+  width: 100%;
+  overflow: hidden;
+}
+
+.editor-form-item :deep(.el-form-item__content) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .preview-wrapper {
   width: 100%;
   max-width: 100%;

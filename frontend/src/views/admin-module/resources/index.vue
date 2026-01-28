@@ -65,6 +65,29 @@ const getImageUrl = (url: string) => {
   return baseUrl.replace('/api', '') + url;
 };
 
+// 从Markdown内容中提取第一张图片URL
+const extractFirstImage = (content: string): string | null => {
+  if (!content) return null;
+  const mdImageRegex = /!\[.*?\]\((.*?)\)/;
+  const htmlImageRegex = /<img[^>]+src=["']([^"']+)["']/i;
+  
+  const mdMatch = content.match(mdImageRegex);
+  if (mdMatch && mdMatch[1]) return mdMatch[1];
+  
+  const htmlMatch = content.match(htmlImageRegex);
+  if (htmlMatch && htmlMatch[1]) return htmlMatch[1];
+  
+  return null;
+};
+
+// 获取文章封面
+const getCoverImage = (row: Api.Resource.ResourceVO): string | null => {
+  if (row.thumbnail) return getImageUrl(row.thumbnail);
+  const firstImage = extractFirstImage(row.content || '');
+  if (firstImage) return getImageUrl(firstImage);
+  return null;
+};
+
 async function loadResources() {
   loading.value = true;
   try {
@@ -318,13 +341,15 @@ onMounted(() => {
         <ElTableColumn label="封面" width="100">
           <template #default="{ row }">
             <ElImage 
-              v-if="row.thumbnail" 
-              :src="getImageUrl(row.thumbnail)" 
+              v-if="getCoverImage(row)" 
+              :src="getCoverImage(row)!" 
               fit="cover"
               style="width: 60px; height: 40px; border-radius: 4px;"
-              :preview-src-list="[getImageUrl(row.thumbnail)]"
+              :preview-src-list="[getCoverImage(row)!]"
             />
-            <span v-else class="text-gray-400">无封面</span>
+            <div v-else class="title-cover">
+              <span>{{ row.title.substring(0, 6) }}</span>
+            </div>
           </template>
         </ElTableColumn>
         <ElTableColumn prop="title" label="标题" min-width="200" show-overflow-tooltip />
@@ -480,16 +505,49 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.title-cover {
+  width: 60px;
+  height: 40px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--el-color-primary-light-8) 0%, var(--el-color-primary-light-5) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--el-color-primary-dark-2);
+  text-align: center;
+  overflow: hidden;
+  padding: 2px;
+}
+
 .editor-wrapper {
   width: 100%;
-  max-width: calc(100vw - 300px);
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.editor-form-item {
+  width: 100%;
   overflow: hidden;
 }
 
 .editor-form-item :deep(.el-form-item__content) {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
+}
+
+.editor-wrapper :deep(.markdown-editor) {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.editor-wrapper :deep(.vditor) {
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 .preview-wrapper {
@@ -540,5 +598,42 @@ onMounted(() => {
   word-wrap: break-word !important;
   overflow-wrap: break-word !important;
   box-sizing: border-box !important;
+}
+</style>
+
+<style>
+/* 全局样式修复对话框内编辑器溢出 */
+.el-dialog__body {
+  overflow: hidden !important;
+}
+
+.el-dialog__body .el-form {
+  width: 100%;
+  overflow: hidden;
+}
+
+.el-dialog__body .vditor {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.el-dialog__body .vditor-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+
+.el-dialog__body .vditor-ir,
+.el-dialog__body .vditor-sv,
+.el-dialog__body .vditor-wysiwyg {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
+
+.el-dialog__body .vditor-ir pre.vditor-reset {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
 }
 </style>
