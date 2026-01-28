@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import { ref } from 'vue';
 import { ElButton, ElMessage, ElMessageBox, ElPopconfirm, ElTag } from 'element-plus';
-import { fetchUserList, resetUserPassword, enableUser, disableUser, exportUsers } from '@/service/api';
+import { fetchUserList, resetUserPassword, enableUser, disableUser, exportUsers, deleteUser } from '@/service/api';
 import { useTableOperate, useUIPaginatedTable, defaultTransform } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import UserOperateDrawer from './modules/user-operate-drawer.vue';
@@ -81,7 +81,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
     {
       prop: 'operate',
       label: '操作',
-      width: 220,
+      width: 280,
       align: 'center',
       fixed: 'right',
       formatter: row => (
@@ -107,6 +107,17 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
           <ElButton type="info" link size="small" onClick={() => edit(row.id)}>
             详情
           </ElButton>
+          {row.userType !== 'ADMIN' && (
+            <ElPopconfirm title="确定删除该用户吗？删除后不可恢复！" onConfirm={() => handleDelete(row.id)}>
+              {{
+                reference: () => (
+                  <ElButton type="danger" link size="small">
+                    删除
+                  </ElButton>
+                )
+              }}
+            </ElPopconfirm>
+          )}
         </div>
       )
     }
@@ -148,6 +159,14 @@ async function handleDisable(userId: number) {
   const { error } = await disableUser(userId);
   if (!error) {
     ElMessage.success('用户已禁用');
+    getData();
+  }
+}
+
+async function handleDelete(userId: number) {
+  const { error } = await deleteUser(userId);
+  if (!error) {
+    ElMessage.success('用户已删除');
     getData();
   }
 }

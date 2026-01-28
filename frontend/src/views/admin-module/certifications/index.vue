@@ -100,6 +100,7 @@ async function handleReview() {
     if (!error) {
       ElMessage.success(reviewForm.value.approved ? '已通过审核' : '已拒绝申请');
       reviewVisible.value = false;
+      detailVisible.value = false;  // 同时关闭详情弹窗
       loadData();
     }
   } catch (error) {

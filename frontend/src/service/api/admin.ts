@@ -86,6 +86,14 @@ export function countUsers(userType?: string) {
   });
 }
 
+/** 删除用户 */
+export function deleteUser(userId: number) {
+  return request<string>({
+    url: `/admin/users/${userId}`,
+    method: 'delete'
+  });
+}
+
 // ==================== 量表管理 ====================
 
 /** 获取量表列表 */
