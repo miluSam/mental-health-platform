@@ -2,6 +2,7 @@ package org.hst.mentalhealth.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.hst.mentalhealth.dto.GroupTaskRequest;
 import org.hst.mentalhealth.dto.GroupTaskVO;
 import org.hst.mentalhealth.entity.*;
@@ -15,11 +16,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GroupTaskServiceImpl implements GroupTaskService {
     
     private final GroupAssessmentTaskMapper taskMapper;
+    private final GroupAssessmentParticipantMapper participantMapper;
     private final ScaleMapper scaleMapper;
     private final StudentMapper studentMapper;
     private final UserMapper userMapper;
@@ -185,9 +188,21 @@ public class GroupTaskServiceImpl implements GroupTaskService {
         
         for (Student student : students) {
             try {
+                // 创建参与者记录
+                GroupAssessmentParticipant participant = new GroupAssessmentParticipant();
+                participant.setTaskId(task.getId());
+                participant.setUserId(student.getUserId());
+                participant.setParticipationStatus(GroupAssessmentParticipant.ParticipationStatus.INVITED);
+                participant.setInvitedTime(LocalDateTime.now());
+                participantMapper.insert(participant);
+                
+                log.info("创建参与者记录，任务ID: {}, 用户ID: {}", task.getId(), student.getUserId());
+                
                 // 使用 sendAssessmentReminder 传入 scaleId，用于前端跳转
                 messageService.sendAssessmentReminder(student.getUserId(), taskInfo, task.getScaleId());
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.warn("创建参与者记录或发送通知失败，学生ID: {}", student.getId(), e);
+            }
         }
     }
     

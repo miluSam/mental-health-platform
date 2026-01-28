@@ -245,20 +245,33 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
      */
     private void updateGroupTaskProgress(Long userId, Long scaleId, Long assessmentId) {
         try {
+            log.info("开始更新团体测评任务进度，userId: {}, scaleId: {}, assessmentId: {}", userId, scaleId, assessmentId);
+            
             // 查找该用户参与的、使用该量表的、进行中的团体测评任务
             LambdaQueryWrapper<GroupAssessmentTask> taskWrapper = new LambdaQueryWrapper<>();
             taskWrapper.eq(GroupAssessmentTask::getScaleId, scaleId)
                        .eq(GroupAssessmentTask::getStatus, GroupAssessmentTask.TaskStatus.PUBLISHED);
             List<GroupAssessmentTask> tasks = groupTaskMapper.selectList(taskWrapper);
             
+            log.info("找到 {} 个匹配的团体测评任务", tasks.size());
+            
             for (GroupAssessmentTask task : tasks) {
+                log.info("检查任务 ID: {}, 名称: {}", task.getId(), task.getTaskName());
+                
                 // 查找该用户在此任务中的参与记录
                 LambdaQueryWrapper<GroupAssessmentParticipant> participantWrapper = new LambdaQueryWrapper<>();
                 participantWrapper.eq(GroupAssessmentParticipant::getTaskId, task.getId())
                                   .eq(GroupAssessmentParticipant::getUserId, userId);
                 GroupAssessmentParticipant participant = groupParticipantMapper.selectOne(participantWrapper);
                 
-                if (participant != null && participant.getParticipationStatus() != GroupAssessmentParticipant.ParticipationStatus.COMPLETED) {
+                if (participant == null) {
+                    log.info("用户 {} 不在任务 {} 的参与者列表中", userId, task.getId());
+                    continue;
+                }
+                
+                log.info("找到参与者记录，当前状态: {}", participant.getParticipationStatus());
+                
+                if (participant.getParticipationStatus() != GroupAssessmentParticipant.ParticipationStatus.COMPLETED) {
                     // 更新参与者状态
                     participant.setParticipationStatus(GroupAssessmentParticipant.ParticipationStatus.COMPLETED);
                     participant.setAssessmentId(assessmentId);
@@ -278,6 +291,8 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
                     
                     log.info("更新团体测评任务进度，任务ID: {}, 完成人数: {}/{}", 
                             task.getId(), completedCount, task.getTotalTarget());
+                } else {
+                    log.info("参与者已完成，无需更新");
                 }
             }
         } catch (Exception e) {
