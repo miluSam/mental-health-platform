@@ -39,4 +39,9 @@ public interface CertificationService {
      * 获取待审核数量
      */
     Long getPendingCount();
+    
+    /**
+     * 获取用户已通过的认证列表
+     */
+    List<CertificationDTO.CertificationVO> getApprovedCertifications(Long userId);
 }

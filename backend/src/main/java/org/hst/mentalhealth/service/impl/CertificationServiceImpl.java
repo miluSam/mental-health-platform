@@ -208,6 +208,19 @@ public class CertificationServiceImpl implements CertificationService {
         return certificationMapper.selectCount(query);
     }
     
+    @Override
+    public List<CertificationDTO.CertificationVO> getApprovedCertifications(Long userId) {
+        LambdaQueryWrapper<CounselorCertification> query = new LambdaQueryWrapper<>();
+        query.eq(CounselorCertification::getUserId, userId)
+             .eq(CounselorCertification::getStatus, CounselorCertification.CertificationStatus.APPROVED)
+             .orderByDesc(CounselorCertification::getReviewTime);
+        
+        List<CounselorCertification> certifications = certificationMapper.selectList(query);
+        return certifications.stream()
+                .map(this::convertToVO)
+                .collect(Collectors.toList());
+    }
+    
     private CertificationDTO.CertificationVO convertToVO(CounselorCertification certification) {
         CertificationDTO.CertificationVO vo = new CertificationDTO.CertificationVO();
         vo.setId(certification.getId());

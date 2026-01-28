@@ -6,11 +6,13 @@ import lombok.RequiredArgsConstructor;
 import org.hst.mentalhealth.dto.ChatMessageVO;
 import org.hst.mentalhealth.dto.ChatSendRequest;
 import org.hst.mentalhealth.dto.ConversationVO;
+import org.hst.mentalhealth.dto.CertificationDTO;
 import org.hst.mentalhealth.entity.ChatMessage;
 import org.hst.mentalhealth.entity.User;
 import org.hst.mentalhealth.mapper.ChatMessageMapper;
 import org.hst.mentalhealth.mapper.UserMapper;
 import org.hst.mentalhealth.service.ChatService;
+import org.hst.mentalhealth.service.CertificationService;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +29,7 @@ public class ChatServiceImpl implements ChatService {
     private final ChatMessageMapper chatMessageMapper;
     private final UserMapper userMapper;
     private final SimpMessagingTemplate messagingTemplate;
+    private final CertificationService certificationService;
     
     @Override
     public ChatMessageVO sendMessage(Long senderId, ChatSendRequest request) {
@@ -86,6 +89,16 @@ public class ChatServiceImpl implements ChatService {
             vo.setLastMessage(lastMessage != null ? lastMessage.getContent() : "");
             vo.setLastTime(lastMessage != null ? lastMessage.getCreatedTime() : null);
             vo.setUnreadCount(unreadCount);
+            
+            // 获取教师的认证信息
+            if (partner.getUserType() == User.UserType.TEACHER) {
+                List<CertificationDTO.CertificationVO> certs = certificationService.getApprovedCertifications(partnerId);
+                if (certs != null && !certs.isEmpty()) {
+                    vo.setCertifications(certs.stream()
+                        .map(CertificationDTO.CertificationVO::getCertificateName)
+                        .collect(Collectors.toList()));
+                }
+            }
             
             conversations.add(vo);
         }
@@ -181,6 +194,17 @@ public class ChatServiceImpl implements ChatService {
             vo.setUserType(user.getUserType().name());
             vo.setLastMessage("");
             vo.setUnreadCount(0);
+            
+            // 获取教师的认证信息
+            if (user.getUserType() == User.UserType.TEACHER) {
+                List<CertificationDTO.CertificationVO> certs = certificationService.getApprovedCertifications(user.getId());
+                if (certs != null && !certs.isEmpty()) {
+                    vo.setCertifications(certs.stream()
+                        .map(CertificationDTO.CertificationVO::getCertificateName)
+                        .collect(Collectors.toList()));
+                }
+            }
+            
             return vo;
         }).collect(Collectors.toList());
     }
