@@ -140,8 +140,14 @@ async function handleChangePassword() {
   try {
     const { error } = await changePassword(passwordForm.value);
     if (!error) {
-      ElMessage.success('密码修改成功');
+      ElMessage.success('密码修改成功，即将跳转到登录页...');
       passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' };
+      
+      // 清除本地存储并强制刷新到登录页
+      setTimeout(() => {
+        authStore.resetStore();
+        window.location.href = '/login/pwd-login';
+      }, 1500);
     }
   } catch (error) {
     console.error('修改密码失败:', error);

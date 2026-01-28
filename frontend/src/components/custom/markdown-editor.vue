@@ -92,32 +92,35 @@ onMounted(() => {
     upload: {
       url: `${getBaseUrl()}/upload/image`,
       fieldName: 'file',
-      max: 10 * 1024 * 1024, // 10MB
+      max: 50 * 1024 * 1024, // 50MB，后端会压缩
       accept: 'image/*',
       multiple: false,
       withCredentials: false,
       headers: {
         Authorization: `Bearer ${localStg.get('token') || ''}`
       },
-      success: (editor: HTMLPreElement, msg: string) => {
-        // 解析返回的JSON
+      format: (files: File[], responseText: string) => {
+        // 解析后端返回的JSON，转换为Vditor需要的格式
         try {
-          const res = JSON.parse(msg);
+          const res = JSON.parse(responseText);
           if (res.code === 200 && res.data) {
-            // 插入图片
-            const imageUrl = `${getBaseUrl().replace('/api', '')}${res.data}`;
-            vditor?.insertValue(`![image](${imageUrl})`);
+            // 返回完整的图片URL，后端有context-path /api
+            const imageUrl = `${getBaseUrl()}${res.data}`;
+            return JSON.stringify({
+              msg: '',
+              code: 0,
+              data: {
+                errFiles: [],
+                succMap: {
+                  [files[0]?.name || 'image']: imageUrl
+                }
+              }
+            });
           }
         } catch (e) {
           console.error('图片上传响应解析失败', e);
         }
-      },
-      error: (msg: string) => {
-        console.error('图片上传失败:', msg);
-      },
-      format: (files: File[], responseText: string) => {
-        // 返回空字符串，在success中手动处理
-        return '';
+        return responseText;
       }
     },
     after: () => {
