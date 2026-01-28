@@ -39,6 +39,9 @@ public class DataManageServiceImpl implements DataManageService {
     @Value("${backup.dir:backups}")
     private String backupDir;
     
+    @Value("${backup.mysql-bin-path:}")
+    private String mysqlBinPath;
+    
     @Value("${spring.datasource.url}")
     private String datasourceUrl;
     
@@ -258,9 +261,12 @@ public class DataManageServiceImpl implements DataManageService {
             String host = extractHost(datasourceUrl);
             String port = extractPort(datasourceUrl);
             
+            // 获取mysqldump命令路径
+            String mysqldumpCmd = getMysqlCommand("mysqldump");
+            
             // 构建mysqldump命令
             List<String> command = new ArrayList<>();
-            command.add("mysqldump");
+            command.add(mysqldumpCmd);
             command.add("-h" + host);
             command.add("-P" + port);
             command.add("-u" + dbUsername);
@@ -296,6 +302,13 @@ public class DataManageServiceImpl implements DataManageService {
             log.info("数据库备份成功: {}", backupFile.toAbsolutePath());
             return backupFileName;
             
+        } catch (java.io.IOException e) {
+            if (e.getMessage().contains("CreateProcess error=2") || e.getMessage().contains("找不到")) {
+                log.error("找不到mysqldump命令，请在application.yml中配置backup.mysql-bin-path为MySQL的bin目录路径");
+                throw new RuntimeException("找不到mysqldump命令。请在application.yml中配置 backup.mysql-bin-path 为MySQL的bin目录路径，例如: C:/Program Files/MySQL/MySQL Server 8.0/bin");
+            }
+            log.error("数据库备份异常: {}", e.getMessage(), e);
+            throw new RuntimeException("数据库备份失败: " + e.getMessage());
         } catch (Exception e) {
             log.error("数据库备份异常: {}", e.getMessage(), e);
             throw new RuntimeException("数据库备份失败: " + e.getMessage());
@@ -319,9 +332,12 @@ public class DataManageServiceImpl implements DataManageService {
             String host = extractHost(datasourceUrl);
             String port = extractPort(datasourceUrl);
             
+            // 获取mysql命令路径
+            String mysqlCmd = getMysqlCommand("mysql");
+            
             // 构建mysql恢复命令
             List<String> command = new ArrayList<>();
-            command.add("mysql");
+            command.add(mysqlCmd);
             command.add("-h" + host);
             command.add("-P" + port);
             command.add("-u" + dbUsername);
@@ -361,43 +377,90 @@ public class DataManageServiceImpl implements DataManageService {
     }
     
     /**
+     * 获取MySQL命令的完整路径
+     */
+    private String getMysqlCommand(String command) {
+        if (mysqlBinPath != null && !mysqlBinPath.isEmpty()) {
+            // 使用配置的路径
+            Path cmdPath = Paths.get(mysqlBinPath, command + ".exe");
+            if (Files.exists(cmdPath)) {
+                return cmdPath.toString();
+            }
+            // 尝试不带.exe
+            cmdPath = Paths.get(mysqlBinPath, command);
+            if (Files.exists(cmdPath)) {
+                return cmdPath.toString();
+            }
+            log.warn("配置的MySQL路径下未找到 {}, 将尝试使用系统PATH", command);
+        }
+        // 使用系统PATH
+        return command;
+    }
+    
+    /**
      * 从JDBC URL中提取数据库名
+     * URL格式: jdbc:mysql://localhost:3306/mental_health_db?useUnicode=true...
      */
     private String extractDatabaseName(String url) {
-        // jdbc:mysql://localhost:3306/mental_health_db?...
-        int startIndex = url.lastIndexOf("/") + 1;
-        int endIndex = url.indexOf("?");
-        if (endIndex == -1) {
-            return url.substring(startIndex);
+        // 先去掉查询参数
+        String cleanUrl = url;
+        int queryIndex = url.indexOf("?");
+        if (queryIndex != -1) {
+            cleanUrl = url.substring(0, queryIndex);
         }
-        return url.substring(startIndex, endIndex);
+        // 找到最后一个 / 后面的内容就是数据库名
+        int lastSlash = cleanUrl.lastIndexOf("/");
+        if (lastSlash == -1) {
+            throw new RuntimeException("无法从URL中提取数据库名: " + url);
+        }
+        return cleanUrl.substring(lastSlash + 1);
     }
     
     /**
      * 从JDBC URL中提取主机
+     * URL格式: jdbc:mysql://localhost:3306/mental_health_db
      */
     private String extractHost(String url) {
-        // jdbc:mysql://localhost:3306/mental_health_db
-        int startIndex = url.indexOf("://") + 3;
-        int endIndex = url.indexOf(":", startIndex);
-        if (endIndex == -1) {
-            endIndex = url.indexOf("/", startIndex);
+        // 找到 :// 后面的内容
+        int protocolEnd = url.indexOf("://");
+        if (protocolEnd == -1) {
+            throw new RuntimeException("无法从URL中提取主机: " + url);
+        }
+        int startIndex = protocolEnd + 3;
+        // 找到主机后面的 : 或 /
+        int colonIndex = url.indexOf(":", startIndex);
+        int slashIndex = url.indexOf("/", startIndex);
+        
+        int endIndex;
+        if (colonIndex != -1 && (slashIndex == -1 || colonIndex < slashIndex)) {
+            endIndex = colonIndex;
+        } else if (slashIndex != -1) {
+            endIndex = slashIndex;
+        } else {
+            throw new RuntimeException("无法从URL中提取主机: " + url);
         }
         return url.substring(startIndex, endIndex);
     }
     
     /**
      * 从JDBC URL中提取端口
+     * URL格式: jdbc:mysql://localhost:3306/mental_health_db
      */
     private String extractPort(String url) {
-        // jdbc:mysql://localhost:3306/mental_health_db
-        int startIndex = url.indexOf("://") + 3;
+        int protocolEnd = url.indexOf("://");
+        if (protocolEnd == -1) {
+            return "3306";
+        }
+        int startIndex = protocolEnd + 3;
         int colonIndex = url.indexOf(":", startIndex);
         if (colonIndex == -1) {
             return "3306"; // 默认MySQL端口
         }
-        int endIndex = url.indexOf("/", colonIndex);
-        return url.substring(colonIndex + 1, endIndex);
+        int slashIndex = url.indexOf("/", colonIndex);
+        if (slashIndex == -1) {
+            return url.substring(colonIndex + 1);
+        }
+        return url.substring(colonIndex + 1, slashIndex);
     }
     
     /**
