@@ -10,6 +10,9 @@ import type { RequestInstanceState } from './type';
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL, otherBaseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
 
+// 防止重复处理401
+let isLoggingOut = false;
+
 export const request = createFlatRequest(
   {
     baseURL: import.meta.env.DEV ? 'http://localhost:8080/api' : baseURL,
@@ -55,11 +58,29 @@ export const request = createFlatRequest(
       // 登出错误码
       const logoutCodes = [401, 10002, 10003];
       if (logoutCodes.includes(responseCode)) {
+        // 防止重复处理
+        if (isLoggingOut) {
+          return null;
+        }
+        isLoggingOut = true;
+        
         // 401 表示未认证，需要重新登录
         if (responseCode === 401) {
           window.$message?.error('登录已过期，请重新登录');
         }
-        handleLogout();
+        // 清除本地存储的认证信息
+        localStg.remove('token');
+        localStg.remove('refreshToken');
+        localStg.remove('userInfo');
+        
+        // 重置store并跳转到登录页
+        authStore.resetStore();
+        
+        // 延迟重置标志，允许后续正常登录
+        setTimeout(() => {
+          isLoggingOut = false;
+        }, 1000);
+        
         return null;
       }
       
@@ -108,10 +129,33 @@ export const request = createFlatRequest(
     onError(error) {
       let message = error.message;
       let backendErrorCode = '';
+      let httpStatus = error.response?.status;
 
       if (error.code === BACKEND_ERROR_CODE) {
         message = error.response?.data?.message || message;
         backendErrorCode = String(error.response?.data?.code || '');
+      }
+
+      // 处理HTTP 401状态码
+      if (httpStatus === 401) {
+        if (!isLoggingOut) {
+          isLoggingOut = true;
+          window.$message?.error('登录已过期，请重新登录');
+          
+          // 清除本地存储的认证信息
+          localStg.remove('token');
+          localStg.remove('refreshToken');
+          localStg.remove('userInfo');
+          
+          // 跳转到登录页
+          const authStore = useAuthStore();
+          authStore.resetStore();
+          
+          setTimeout(() => {
+            isLoggingOut = false;
+          }, 1000);
+        }
+        return;
       }
 
       // 模态登出错误不显示错误消息

@@ -53,18 +53,24 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   /** Reset auth store */
   async function resetStore() {
+    // 防止重复调用
+    if (!token.value && !localStg.get('token')) {
+      return;
+    }
+    
     recordUserId();
 
     clearAuthStorage();
 
     authStore.$reset();
 
+    tabStore.cacheTabs();
+    routeStore.resetStore();
+    
+    // 跳转到登录页
     if (!route.meta.constant) {
       await toLogin();
     }
-
-    tabStore.cacheTabs();
-    routeStore.resetStore();
   }
 
   /** Record the user ID of the previous login session */
