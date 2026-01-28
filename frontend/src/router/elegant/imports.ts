@@ -40,6 +40,8 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "teacher-module_group-stats": () => import("@/views/teacher-module/group-stats/index.vue"),
   "teacher-module_group-tasks": () => import("@/views/teacher-module/group-tasks/index.vue"),
   "teacher-module_help-contacts": () => import("@/views/teacher-module/help-contacts/index.vue"),
+  "teacher-module_resources": () => import("@/views/teacher-module/resources/index.vue"),
+  "teacher-module_scales": () => import("@/views/teacher-module/scales/index.vue"),
   "teacher-module_students": () => import("@/views/teacher-module/students/index.vue"),
   "user-center": () => import("@/views/user-center/index.vue"),
 };

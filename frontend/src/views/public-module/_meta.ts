@@ -3,5 +3,6 @@ export default {
   i18nKey: 'route.public-module',
   icon: 'mdi:apps',
   order: 1,
-  hideInMenu: true
+  hideInMenu: false,
+  roles: ['STUDENT', 'TEACHER']
 };
