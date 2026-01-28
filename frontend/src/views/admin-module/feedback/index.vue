@@ -155,17 +155,19 @@ onMounted(() => {
         </ElTableColumn>
         <ElTableColumn label="操作" width="150" fixed="right">
           <template #default="{ row }">
-            <ElButton type="primary" link @click="handleViewDetail(row)">查看</ElButton>
-            <ElDropdown @command="(cmd: string) => handleStatusChange(row, cmd)">
-              <ElButton type="primary" link>状态<i class="i-carbon-chevron-down ml-1" /></ElButton>
-              <template #dropdown>
-                <ElDropdownMenu>
-                  <ElDropdownItem v-for="s in statusList" :key="s.value" :command="s.value">
-                    {{ s.label }}
-                  </ElDropdownItem>
-                </ElDropdownMenu>
-              </template>
-            </ElDropdown>
+            <div class="action-buttons">
+              <ElButton type="primary" link @click="handleViewDetail(row)">查看</ElButton>
+              <ElDropdown @command="(cmd: string) => handleStatusChange(row, cmd)">
+                <ElButton type="primary" link>状态<i class="i-carbon-chevron-down ml-1" /></ElButton>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem v-for="s in statusList" :key="s.value" :command="s.value">
+                      {{ s.label }}
+                    </ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
+            </div>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -221,12 +223,17 @@ onMounted(() => {
         
         <div class="reply-section">
           <div class="label mb-2">管理员回复：</div>
-          <ElInput v-model="replyContent" type="textarea" :rows="4" placeholder="请输入回复内容" />
+          <!-- 已有回复时显示回复内容 -->
+          <div v-if="currentFeedback.adminReply" class="reply-content">
+            {{ currentFeedback.adminReply }}
+          </div>
+          <!-- 未回复时显示输入框 -->
+          <ElInput v-else v-model="replyContent" type="textarea" :rows="4" placeholder="请输入回复内容" />
         </div>
       </div>
       <template #footer>
         <ElButton @click="detailDialogVisible = false">关闭</ElButton>
-        <ElButton type="primary" @click="handleReply" :loading="loading">提交回复</ElButton>
+        <ElButton v-if="!currentFeedback?.adminReply" type="primary" @click="handleReply" :loading="loading">提交回复</ElButton>
       </template>
     </ElDialog>
   </div>
@@ -242,4 +249,6 @@ onMounted(() => {
 .detail-row .label { color: #666; min-width: 60px; }
 .detail-content { background: #f5f7fa; padding: 12px; border-radius: 8px; margin-bottom: 16px; line-height: 1.6; }
 .reply-section { margin-top: 16px; }
+.reply-content { background: #f0f9eb; padding: 12px; border-radius: 8px; line-height: 1.6; color: #67c23a; border: 1px solid #e1f3d8; }
+.action-buttons { display: flex; align-items: center; gap: 8px; }
 </style>

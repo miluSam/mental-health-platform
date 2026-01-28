@@ -148,7 +148,12 @@ async function handleGoToAssessment(msg: Message) {
 }
 
 // 前往报告页面
-function handleGoToReport() {
+function handleGoToReport(msg: Message) {
+  if (!msg.isRead) {
+    markMessageAsRead(msg.id);
+    msg.isRead = true;
+  }
+  // 跳转到报告列表页，用户可以查看最新报告
   router.push('/student-module/reports');
 }
 
@@ -231,7 +236,7 @@ onMounted(() => {
                 type="success" 
                 link 
                 size="small" 
-                @click="handleGoToReport"
+                @click="handleGoToReport(msg)"
               >
                 <i class="i-carbon-document mr-1" />查看报告
               </ElButton>

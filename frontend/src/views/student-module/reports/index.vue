@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { fetchReportList, fetchReportDetail } from '@/service/api/report';
+import { submitFeedback } from '@/service/api/feedback';
 
 defineOptions({ name: 'AssessmentReports' });
 
@@ -12,6 +13,13 @@ const reports = ref<Api.Report.ReportDetail[]>([]);
 
 const detailDialogVisible = ref(false);
 const currentReport = ref<Api.Report.ReportDetail | null>(null);
+
+// 量表评价相关
+const showEvaluateDialog = ref(false);
+const evaluateForm = ref({
+  rating: 5,
+  content: ''
+});
 
 const riskLevelMap: Record<string, { label: string; type: any; color: string }> = {
   LOW: { label: '低风险', type: 'success', color: '#67C23A' },
@@ -121,6 +129,38 @@ function getResourceIcon(type: string) {
   }
 }
 
+// 打开量表评价弹窗
+function openEvaluateDialog(report: Api.Report.ReportDetail) {
+  evaluateForm.value = {
+    rating: 5,
+    content: ''
+  };
+  currentReport.value = report;
+  showEvaluateDialog.value = true;
+}
+
+// 提交量表评价
+async function handleSubmitEvaluation() {
+  if (!currentReport.value) return;
+  
+  loading.value = true;
+  try {
+    const { error } = await submitFeedback({
+      feedbackType: 'SCALE_EVALUATION',
+      relatedId: currentReport.value.scaleId,
+      title: `${currentReport.value.scaleName} 评价`,
+      content: evaluateForm.value.content || '用户评价',
+      rating: evaluateForm.value.rating
+    });
+    if (!error) {
+      ElMessage.success('评价提交成功，感谢您的反馈！');
+      showEvaluateDialog.value = false;
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
 onMounted(() => {
   loadReports();
 });
@@ -187,6 +227,9 @@ onMounted(() => {
             </ElButton>
             <ElButton @click="handleDownload(report)">
               <i class="i-carbon-download mr-1" />下载
+            </ElButton>
+            <ElButton type="success" @click="openEvaluateDialog(report)">
+              <i class="i-carbon-star mr-1" />评价量表
             </ElButton>
           </div>
         </ElCard>
@@ -268,6 +311,37 @@ onMounted(() => {
         </ElButton>
       </template>
     </ElDialog>
+
+    <!-- 量表评价弹窗 -->
+    <ElDialog v-model="showEvaluateDialog" title="评价量表" width="500px" destroy-on-close>
+      <div class="evaluate-form">
+        <div class="evaluate-scale-name">
+          {{ currentReport?.scaleName }}
+        </div>
+        
+        <div class="evaluate-item">
+          <div class="evaluate-label">您对该量表的评分</div>
+          <ElRate v-model="evaluateForm.rating" :texts="['很差', '较差', '一般', '较好', '很好']" show-text />
+        </div>
+        
+        <div class="evaluate-item">
+          <div class="evaluate-label">评价内容（选填）</div>
+          <ElInput
+            v-model="evaluateForm.content"
+            type="textarea"
+            :rows="4"
+            placeholder="请分享您对该量表的使用体验和建议..."
+            maxlength="500"
+            show-word-limit
+          />
+        </div>
+      </div>
+      
+      <template #footer>
+        <ElButton @click="showEvaluateDialog = false">取消</ElButton>
+        <ElButton type="primary" :loading="loading" @click="handleSubmitEvaluation">提交评价</ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
@@ -312,4 +386,8 @@ onMounted(() => {
 .resource-info { display: flex; flex-direction: column; gap: 4px; }
 .resource-title { font-weight: 500; color: #333; }
 .resource-desc { font-size: 12px; color: #666; }
+.evaluate-form { padding: 10px 0; }
+.evaluate-scale-name { font-size: 18px; font-weight: 600; text-align: center; margin-bottom: 24px; color: #333; }
+.evaluate-item { margin-bottom: 20px; }
+.evaluate-label { font-size: 14px; color: #666; margin-bottom: 12px; }
 </style>

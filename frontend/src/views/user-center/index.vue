@@ -11,6 +11,7 @@ import {
 } from '@/service/api/user';
 import { fetchTeacherAppointments, fetchConsultationStats } from '@/service/api/consultation';
 import { submitCertificationApplication, fetchMyApplications } from '@/service/api/certification';
+import { submitFeedback, fetchMyFeedbacks, deleteFeedback } from '@/service/api/feedback';
 import { localStg } from '@/utils/storage';
 
 defineOptions({ name: 'UserCenter' });
@@ -86,6 +87,22 @@ const applyForm = ref<Api.Certification.ApplyRequest>({
 const uploadLoading = ref(false);
 const previewVisible = ref(false);
 const previewImage = ref('');
+
+// 反馈相关
+const myFeedbacks = ref<Api.Feedback.FeedbackVO[]>([]);
+const showFeedbackDialog = ref(false);
+const feedbackForm = ref<Api.Feedback.FeedbackRequest>({
+  feedbackType: 'GENERAL',
+  title: '',
+  content: '',
+  rating: undefined
+});
+
+const feedbackTypes = [
+  { label: '一般反馈', value: 'GENERAL' },
+  { label: '系统问题', value: 'SYSTEM_BUG' },
+  { label: '功能建议', value: 'FEATURE_REQUEST' }
+];
 
 // 加载用户信息
 async function loadUserProfile() {
@@ -182,6 +199,78 @@ async function loadCertificationApplications() {
   } catch (error) {
     console.error('加载认证申请失败:', error);
   }
+}
+
+// 加载我的反馈列表
+async function loadMyFeedbacks() {
+  try {
+    const { data, error } = await fetchMyFeedbacks();
+    if (!error && data) {
+      myFeedbacks.value = data;
+    }
+  } catch (error) {
+    console.error('加载反馈列表失败:', error);
+  }
+}
+
+// 打开反馈弹窗
+function openFeedbackDialog() {
+  feedbackForm.value = {
+    feedbackType: 'GENERAL',
+    title: '',
+    content: '',
+    rating: undefined
+  };
+  showFeedbackDialog.value = true;
+}
+
+// 提交反馈
+async function handleSubmitFeedback() {
+  if (!feedbackForm.value.title.trim()) {
+    ElMessage.warning('请输入反馈标题');
+    return;
+  }
+  if (!feedbackForm.value.content.trim()) {
+    ElMessage.warning('请输入反馈内容');
+    return;
+  }
+  
+  loading.value = true;
+  try {
+    const { error } = await submitFeedback(feedbackForm.value);
+    if (!error) {
+      ElMessage.success('反馈提交成功');
+      showFeedbackDialog.value = false;
+      loadMyFeedbacks();
+    }
+  } catch (error) {
+    console.error('提交反馈失败:', error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 删除反馈
+async function handleDeleteFeedback(id: number) {
+  try {
+    const { error } = await deleteFeedback(id);
+    if (!error) {
+      ElMessage.success('删除成功');
+      loadMyFeedbacks();
+    }
+  } catch (error) {
+    console.error('删除反馈失败:', error);
+  }
+}
+
+function getFeedbackStatusType(status: string) {
+  const typeMap: Record<string, 'info' | 'warning' | 'success' | 'danger'> = {
+    PENDING: 'warning',
+    PROCESSING: 'primary',
+    RESOLVED: 'success',
+    CLOSED: 'info'
+  };
+  return typeMap[status] || 'info';
 }
 
 // 打开申请弹窗
@@ -360,6 +449,8 @@ function handleTabChange(tabName: string | number) {
     loadConsultationStats();
   } else if (tabName === 'certification') {
     loadCertificationApplications();
+  } else if (tabName === 'feedback') {
+    loadMyFeedbacks();
   }
 }
 
@@ -814,6 +905,53 @@ onMounted(() => {
             <ElEmpty v-if="certificationApplications.length === 0" description="暂无认证申请记录" />
           </div>
         </ElTabPane>
+
+        <!-- 意见反馈 - 所有用户可见 -->
+        <ElTabPane label="意见反馈" name="feedback">
+          <div class="feedback-container">
+            <div class="section-header">
+              <span class="section-title">我的反馈</span>
+              <ElButton type="primary" @click="openFeedbackDialog">
+                <template #icon><i class="i-carbon-chat" /></template>
+                提交反馈
+              </ElButton>
+            </div>
+            
+            <ElTable :data="myFeedbacks" stripe>
+              <ElTableColumn prop="feedbackTypeText" label="类型" width="120" />
+              <ElTableColumn prop="title" label="标题" min-width="200" />
+              <ElTableColumn prop="statusText" label="状态" width="100" align="center">
+                <template #default="{ row }">
+                  <ElTag :type="getFeedbackStatusType(row.status)" size="small">
+                    {{ row.statusText }}
+                  </ElTag>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn prop="createdTime" label="提交时间" width="180">
+                <template #default="{ row }">
+                  {{ row.createdTime?.replace('T', ' ').substring(0, 16) || '-' }}
+                </template>
+              </ElTableColumn>
+              <ElTableColumn label="管理员回复" min-width="200">
+                <template #default="{ row }">
+                  <span v-if="row.adminReply">{{ row.adminReply }}</span>
+                  <span v-else class="text-gray-400">暂无回复</span>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn label="操作" width="100" align="center">
+                <template #default="{ row }">
+                  <ElPopconfirm v-if="row.status === 'PENDING'" title="确定删除该反馈吗？" @confirm="handleDeleteFeedback(row.id)">
+                    <template #reference>
+                      <ElButton type="danger" link>删除</ElButton>
+                    </template>
+                  </ElPopconfirm>
+                  <span v-else class="text-gray-400">-</span>
+                </template>
+              </ElTableColumn>
+            </ElTable>
+            <ElEmpty v-if="myFeedbacks.length === 0" description="暂无反馈记录，点击上方按钮提交反馈" />
+          </div>
+        </ElTabPane>
       </ElTabs>
     </ElCard>
 
@@ -927,6 +1065,37 @@ onMounted(() => {
     <!-- 图片预览 -->
     <ElDialog v-model="previewVisible" title="查看图片" width="800px">
       <img :src="previewImage" style="width: 100%;" />
+    </ElDialog>
+
+    <!-- 反馈提交弹窗 -->
+    <ElDialog v-model="showFeedbackDialog" title="提交反馈" width="600px" destroy-on-close>
+      <ElForm :model="feedbackForm" label-width="100px">
+        <ElFormItem label="反馈类型" required>
+          <ElRadioGroup v-model="feedbackForm.feedbackType">
+            <ElRadio v-for="t in feedbackTypes" :key="t.value" :value="t.value">{{ t.label }}</ElRadio>
+          </ElRadioGroup>
+        </ElFormItem>
+        
+        <ElFormItem label="标题" required>
+          <ElInput v-model="feedbackForm.title" placeholder="请简要描述您的反馈" maxlength="100" show-word-limit />
+        </ElFormItem>
+        
+        <ElFormItem label="详细内容" required>
+          <ElInput
+            v-model="feedbackForm.content"
+            type="textarea"
+            :rows="5"
+            placeholder="请详细描述您的问题或建议..."
+            maxlength="1000"
+            show-word-limit
+          />
+        </ElFormItem>
+      </ElForm>
+      
+      <template #footer>
+        <ElButton @click="showFeedbackDialog = false">取消</ElButton>
+        <ElButton type="primary" :loading="loading" @click="handleSubmitFeedback">提交反馈</ElButton>
+      </template>
     </ElDialog>
   </div>
 </template>
@@ -1062,6 +1231,10 @@ onMounted(() => {
 }
 
 .certification-container {
+  padding: 20px 0;
+}
+
+.feedback-container {
   padding: 20px 0;
 }
 
