@@ -182,7 +182,8 @@ export const generatedRoutes: GeneratedRoute[] = [
       title: 'public-module',
       i18nKey: 'route.public-module',
       icon: 'mdi:apps',
-      order: 1
+      order: 1,
+      roles: ['STUDENT', 'TEACHER']
     },
     children: [
       {
@@ -237,7 +238,7 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.student-module',
       icon: 'mdi:account-school',
       order: 2,
-      roles: ['ADMIN', 'STUDENT']
+      roles: ['STUDENT']
     },
     children: [
       {
@@ -248,7 +249,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'student-module_appointments',
           i18nKey: 'route.student-module_appointments',
           icon: 'mdi:calendar-clock',
-          roles: ['ADMIN', 'STUDENT']
+          roles: ['STUDENT']
         }
       },
       {
@@ -269,7 +270,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'student-module_reports',
           i18nKey: 'route.student-module_reports',
           icon: 'mdi:file-document',
-          roles: ['ADMIN', 'STUDENT']
+          roles: ['STUDENT']
         }
       }
     ]
@@ -283,7 +284,7 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.teacher-module',
       icon: 'mdi:account-tie',
       order: 3,
-      roles: ['ADMIN', 'TEACHER']
+      roles: ['TEACHER']
     },
     children: [
       {
@@ -295,7 +296,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.teacher-module_consultations',
           icon: 'mdi:chat-processing',
           order: 3,
-          roles: ['ADMIN', 'TEACHER']
+          roles: ['TEACHER']
         }
       },
       {
@@ -306,7 +307,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'teacher-module_focus-students',
           i18nKey: 'route.teacher-module_focus-students',
           icon: 'mdi:account-alert',
-          roles: ['ADMIN', 'TEACHER']
+          roles: ['TEACHER']
         }
       },
       {
@@ -317,7 +318,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'teacher-module_group-stats',
           i18nKey: 'route.teacher-module_group-stats',
           icon: 'mdi:chart-bar',
-          roles: ['ADMIN', 'TEACHER']
+          roles: ['TEACHER']
         }
       },
       {
@@ -329,7 +330,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.teacher-module_group-tasks',
           icon: 'mdi:clipboard-check-multiple',
           order: 4,
-          roles: ['ADMIN', 'TEACHER']
+          roles: ['TEACHER']
         }
       },
       {
@@ -341,7 +342,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.teacher-module_help-contacts',
           icon: 'mdi:phone-in-talk',
           order: 7,
-          roles: ['ADMIN', 'TEACHER']
+          roles: ['TEACHER']
         }
       },
       {
@@ -350,7 +351,10 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.teacher-module_resources',
         meta: {
           title: 'teacher-module_resources',
-          i18nKey: 'route.teacher-module_resources'
+          i18nKey: 'route.teacher-module_resources',
+          icon: 'mdi:folder-multiple-outline',
+          order: 8,
+          roles: ['TEACHER']
         }
       },
       {
@@ -359,7 +363,10 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.teacher-module_scales',
         meta: {
           title: 'teacher-module_scales',
-          i18nKey: 'route.teacher-module_scales'
+          i18nKey: 'route.teacher-module_scales',
+          icon: 'mdi:clipboard-text-outline',
+          order: 7,
+          roles: ['TEACHER']
         }
       },
       {
@@ -370,7 +377,7 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'teacher-module_students',
           i18nKey: 'route.teacher-module_students',
           icon: 'mdi:account-multiple',
-          roles: ['ADMIN', 'TEACHER']
+          roles: ['TEACHER']
         }
       }
     ]
