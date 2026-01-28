@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, nextTick } from 'vue';
 import { ElMessage } from 'element-plus';
 import { fetchPublishedResources, fetchResourceDetail, likeResource, fetchEnabledHelpContacts } from '@/service/api';
+import Vditor from 'vditor';
+import 'vditor/dist/index.css';
 
 defineOptions({ name: 'HealthZone' });
 
@@ -10,19 +12,21 @@ const activeTab = ref('articles');
 const resources = ref<Api.Resource.ResourceVO[]>([]);
 const currentResource = ref<Api.Resource.ResourceVO | null>(null);
 const detailDialogVisible = ref(false);
+const contentRef = ref<HTMLDivElement>();
 
 const contacts = ref<Api.HelpContact.HelpContactVO[]>([]);
 
-const resourceTypeMap: Record<string, string> = {
-  articles: 'ARTICLE',
-  videos: 'VIDEO',
-  techniques: 'TECHNIQUE'
+// 获取后端基础URL（用于图片显示）
+const getImageUrl = (url: string) => {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  const baseUrl = import.meta.env.VITE_SERVICE_BASE_URL || 'http://localhost:8080/api';
+  return baseUrl.replace('/api', '') + url;
 };
 
 async function loadResources() {
   loading.value = true;
   try {
-    const resourceType = resourceTypeMap[activeTab.value] || '';
     const { data, error } = await fetchPublishedResources({
       resourceType: activeTab.value === 'articles' ? 'ARTICLE' : activeTab.value === 'videos' ? 'VIDEO' : '',
       category: activeTab.value === 'techniques' ? 'TECHNIQUE' : '',
@@ -44,6 +48,17 @@ async function handleViewResource(resource: Api.Resource.ResourceVO) {
     if (!error && data) {
       currentResource.value = data;
       detailDialogVisible.value = true;
+      
+      // 使用Vditor渲染Markdown内容
+      nextTick(() => {
+        if (contentRef.value && data.content) {
+          Vditor.preview(contentRef.value, data.content, {
+            mode: 'light',
+            theme: { current: 'light' },
+            hljs: { style: 'github' }
+          });
+        }
+      });
     }
   } finally {
     loading.value = false;
@@ -54,6 +69,9 @@ async function handleLike(resource: Api.Resource.ResourceVO) {
   const { error } = await likeResource(resource.id);
   if (!error) {
     resource.likeCount = (resource.likeCount || 0) + 1;
+    if (currentResource.value && currentResource.value.id === resource.id) {
+      currentResource.value.likeCount = resource.likeCount;
+    }
     ElMessage.success('点赞成功');
   }
 }
@@ -92,19 +110,31 @@ function getResourceIcon(type: string) {
   }
 }
 
+function getCategoryLabel(category: string) {
+  const map: Record<string, string> = {
+    KNOWLEDGE: '心理知识',
+    TECHNIQUE: '调节技巧',
+    CASE_STUDY: '案例分析',
+    HELP_GUIDE: '求助指南'
+  };
+  return map[category] || category;
+}
+
 onMounted(() => {
   loadResources();
 });
 </script>
 
 <template>
-  <div class="page-container" v-loading="loading">
-    <div class="page-header">
-      <h2 class="page-title">心理健康专区</h2>
-      <p class="page-desc">心理健康科普、调节技巧和求助渠道</p>
-    </div>
-    
-    <ElCard class="mt-4">
+  <div class="flex-col-stretch gap-16px" v-loading="loading">
+    <ElCard>
+      <template #header>
+        <div class="flex items-center gap-8px">
+          <i class="i-carbon-health-cross text-24px text-primary" />
+          <span class="text-18px font-bold">心理健康专区</span>
+        </div>
+      </template>
+      
       <ElTabs v-model="activeTab" @tab-change="handleTabChange">
         <!-- 科普文章 -->
         <ElTabPane label="科普文章" name="articles">
@@ -116,18 +146,16 @@ onMounted(() => {
               shadow="hover"
             >
               <div class="resource-cover">
-                <img v-if="item.thumbnail" :src="item.thumbnail" alt="" class="cover-img" />
+                <img v-if="item.thumbnail" :src="getImageUrl(item.thumbnail)" alt="" class="cover-img" />
                 <div v-else class="cover-placeholder">
-                  <i :class="getResourceIcon(item.resourceType)" class="text-6xl text-gray-300" />
+                  <i :class="getResourceIcon(item.resourceType)" class="text-48px text-gray-300" />
                 </div>
+                <ElTag v-if="item.isFeatured" type="warning" size="small" class="featured-tag">推荐</ElTag>
               </div>
               <div class="resource-content">
-                <div class="resource-header">
-                  <h3 class="resource-title">{{ item.title }}</h3>
-                  <ElTag v-if="item.isFeatured" type="warning" size="small">推荐</ElTag>
-                </div>
+                <h3 class="resource-title">{{ item.title }}</h3>
                 <div class="resource-tags" v-if="item.tags">
-                  <ElTag v-for="tag in item.tags.split(',')" :key="tag" size="small" type="info">{{ tag }}</ElTag>
+                  <ElTag v-for="tag in item.tags.split(',').slice(0, 3)" :key="tag" size="small" type="info">{{ tag.trim() }}</ElTag>
                 </div>
                 <div class="resource-meta">
                   <span class="meta-item"><i class="i-carbon-user" />{{ item.createdByName }}</span>
@@ -135,38 +163,13 @@ onMounted(() => {
                   <span class="meta-item"><i class="i-carbon-thumbs-up" />{{ item.likeCount || 0 }}</span>
                 </div>
                 <div class="resource-actions">
-                  <ElButton type="primary" @click="handleViewResource(item)">阅读全文</ElButton>
-                  <ElButton @click="handleLike(item)"><i class="i-carbon-thumbs-up mr-1" />点赞</ElButton>
+                  <ElButton type="primary" size="small" @click="handleViewResource(item)">阅读全文</ElButton>
+                  <ElButton size="small" @click="handleLike(item)"><i class="i-carbon-thumbs-up mr-4px" />点赞</ElButton>
                 </div>
               </div>
             </ElCard>
           </div>
-          <div v-else class="py-8"><ElEmpty description="暂无科普文章" /></div>
-        </ElTabPane>
-        
-        <!-- 视频资源 -->
-        <ElTabPane label="视频资源" name="videos">
-          <div v-if="resources.length > 0" class="resources-grid">
-            <ElCard 
-              v-for="item in resources" 
-              :key="item.id" 
-              class="resource-card"
-              shadow="hover"
-            >
-              <div class="resource-cover video-cover">
-                <i class="i-carbon-play-filled text-6xl text-white" />
-              </div>
-              <div class="resource-content">
-                <h3 class="resource-title">{{ item.title }}</h3>
-                <div class="resource-meta">
-                  <span class="meta-item"><i class="i-carbon-view" />{{ item.viewCount || 0 }}</span>
-                  <span class="meta-item"><i class="i-carbon-thumbs-up" />{{ item.likeCount || 0 }}</span>
-                </div>
-                <ElButton type="primary" @click="handleViewResource(item)">观看视频</ElButton>
-              </div>
-            </ElCard>
-          </div>
-          <div v-else class="py-8"><ElEmpty description="暂无视频资源" /></div>
+          <div v-else class="py-40px"><ElEmpty description="暂无科普文章" /></div>
         </ElTabPane>
         
         <!-- 调节技巧 -->
@@ -179,60 +182,73 @@ onMounted(() => {
               shadow="hover"
             >
               <div class="technique-icon">
-                <i class="i-carbon-idea text-4xl text-blue-500" />
+                <i class="i-carbon-idea text-32px text-primary" />
               </div>
               <div class="technique-content">
                 <h3 class="technique-title">{{ item.title }}</h3>
-                <p class="technique-desc">{{ item.content?.substring(0, 150) }}...</p>
-                <ElButton type="primary" link @click="handleViewResource(item)">查看详情 →</ElButton>
+                <p class="technique-desc">{{ item.content?.replace(/[#*`]/g, '').substring(0, 150) }}...</p>
+                <div class="technique-footer">
+                  <span class="text-gray-400 text-12px">{{ item.createdByName }} · 浏览 {{ item.viewCount || 0 }}</span>
+                  <ElButton type="primary" link @click="handleViewResource(item)">查看详情 →</ElButton>
+                </div>
               </div>
             </ElCard>
           </div>
-          <div v-else class="py-8"><ElEmpty description="暂无调节技巧" /></div>
+          <div v-else class="py-40px"><ElEmpty description="暂无调节技巧" /></div>
         </ElTabPane>
         
         <!-- 求助渠道 -->
         <ElTabPane label="求助渠道" name="contacts">
-          <div class="contacts-grid">
-            <ElCard v-for="contact in contacts" :key="contact.name" class="contact-card">
+          <ElAlert type="info" :closable="false" class="mb-16px">
+            <template #title>如果您正在经历心理困扰，请不要独自承受，以下是可以帮助您的专业渠道</template>
+          </ElAlert>
+          <div v-if="contacts.length > 0" class="contacts-grid">
+            <ElCard v-for="contact in contacts" :key="contact.name" class="contact-card" shadow="hover">
               <div class="contact-header">
-                <i class="i-carbon-phone text-4xl text-blue-500" />
+                <div class="contact-icon">
+                  <i class="i-carbon-phone text-24px text-white" />
+                </div>
                 <h3 class="contact-name">{{ contact.name }}</h3>
               </div>
               <div class="contact-info">
-                <div class="info-row"><i class="i-carbon-phone" /><span>{{ contact.phone }}</span></div>
-                <div class="info-row"><i class="i-carbon-location" /><span>{{ contact.address }}</span></div>
-                <div class="info-row"><i class="i-carbon-time" /><span>{{ contact.hours }}</span></div>
+                <div class="info-row"><i class="i-carbon-phone text-primary" /><span>{{ contact.phone }}</span></div>
+                <div class="info-row" v-if="contact.address"><i class="i-carbon-location text-primary" /><span>{{ contact.address }}</span></div>
+                <div class="info-row" v-if="contact.hours"><i class="i-carbon-time text-primary" /><span>{{ contact.hours }}</span></div>
                 <div v-if="contact.online" class="info-row">
-                  <i class="i-carbon-chat" /><span class="text-green-500">支持在线咨询</span>
+                  <i class="i-carbon-chat text-success" /><span class="text-success">支持在线咨询</span>
                 </div>
               </div>
-              <ElButton type="primary" @click="handleContact(contact)">立即联系</ElButton>
+              <ElButton type="primary" class="w-full" @click="handleContact(contact)">立即联系</ElButton>
             </ElCard>
           </div>
+          <div v-else class="py-40px"><ElEmpty description="暂无求助渠道信息" /></div>
         </ElTabPane>
       </ElTabs>
     </ElCard>
 
-    <!-- 资源详情弹窗 -->
-    <ElDialog v-model="detailDialogVisible" :title="currentResource?.title" width="800px" top="5vh">
-      <div v-if="currentResource" class="resource-detail">
+    <!-- 文章详情弹窗 -->
+    <ElDialog 
+      v-model="detailDialogVisible" 
+      :title="currentResource?.title" 
+      width="800px" 
+      top="5vh"
+      destroy-on-close
+    >
+      <div v-if="currentResource" class="article-detail">
         <div class="detail-meta">
-          <ElTag>{{ currentResource.categoryText }}</ElTag>
-          <span class="text-gray-500 ml-2">{{ currentResource.createdByName }}</span>
-          <span class="text-gray-400 ml-4">浏览 {{ currentResource.viewCount }} · 点赞 {{ currentResource.likeCount }}</span>
+          <ElTag size="small">{{ getCategoryLabel(currentResource.category) }}</ElTag>
+          <span class="text-gray-500 ml-8px">{{ currentResource.createdByName }}</span>
+          <span class="text-gray-400 ml-16px">
+            <i class="i-carbon-view mr-4px" />{{ currentResource.viewCount || 0 }}
+            <i class="i-carbon-thumbs-up ml-12px mr-4px" />{{ currentResource.likeCount || 0 }}
+          </span>
         </div>
-        <div class="detail-content" v-html="currentResource.content"></div>
-        <div v-if="currentResource.fileUrl" class="detail-file">
-          <ElButton type="primary" @click="window.open(currentResource.fileUrl)">
-            <i class="i-carbon-download mr-1" />下载附件
-          </ElButton>
-        </div>
+        <div ref="contentRef" class="detail-content"></div>
       </div>
       <template #footer>
         <ElButton @click="detailDialogVisible = false">关闭</ElButton>
         <ElButton type="primary" @click="handleLike(currentResource!)">
-          <i class="i-carbon-thumbs-up mr-1" />点赞
+          <i class="i-carbon-thumbs-up mr-4px" />点赞
         </ElButton>
       </template>
     </ElDialog>
@@ -240,38 +256,215 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.page-container { padding: 20px; }
-.page-header { margin-bottom: 20px; }
-.page-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
-.page-desc { color: #666; font-size: 14px; }
-.resources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-.resource-card { transition: all 0.3s; }
-.resource-card:hover { transform: translateY(-4px); }
-.resource-cover { height: 180px; background: #f5f7fa; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; overflow: hidden; }
-.cover-img { width: 100%; height: 100%; object-fit: cover; }
-.cover-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; }
-.video-cover { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-.resource-content { padding: 0 4px; }
-.resource-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; }
-.resource-title { font-size: 16px; font-weight: 600; flex: 1; margin-right: 8px; }
-.resource-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
-.resource-meta { display: flex; gap: 16px; margin-bottom: 12px; font-size: 13px; color: #999; }
-.meta-item { display: flex; align-items: center; gap: 4px; }
-.resource-actions { display: flex; gap: 8px; }
-.techniques-list { display: flex; flex-direction: column; gap: 16px; }
-.technique-card { display: flex; gap: 20px; padding: 20px; }
-.technique-icon { flex-shrink: 0; width: 60px; height: 60px; background: #f0f9ff; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-.technique-content { flex: 1; }
-.technique-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
-.technique-desc { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 12px; }
-.contacts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-.contact-card { text-align: center; }
-.contact-header { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 20px; }
-.contact-name { font-size: 18px; font-weight: 600; }
-.contact-info { text-align: left; margin-bottom: 20px; }
-.info-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 14px; color: #666; }
-.resource-detail { max-height: 70vh; overflow-y: auto; }
-.detail-meta { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #eee; }
-.detail-content { font-size: 15px; line-height: 1.8; color: #333; }
-.detail-file { margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; }
+.resources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.resource-card {
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.resource-card:hover {
+  transform: translateY(-4px);
+}
+
+.resource-cover {
+  position: relative;
+  height: 160px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.featured-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.resource-content {
+  padding: 0 4px;
+}
+
+.resource-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.resource-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.resource-meta {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #999;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.resource-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.techniques-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.technique-card {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+}
+
+.technique-icon {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  background: var(--el-color-primary-light-9);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.technique-content {
+  flex: 1;
+}
+
+.technique-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.technique-desc {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.technique-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.contacts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.contact-card {
+  text-align: center;
+}
+
+.contact-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.contact-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--el-color-primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contact-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.contact-info {
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.article-detail {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.detail-meta {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.detail-content {
+  padding: 8px 0;
+}
+
+.detail-content :deep(img) {
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+.detail-content :deep(h1),
+.detail-content :deep(h2),
+.detail-content :deep(h3) {
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+.detail-content :deep(p) {
+  margin-bottom: 12px;
+  line-height: 1.8;
+}
+
+.detail-content :deep(blockquote) {
+  border-left: 4px solid var(--el-color-primary);
+  padding-left: 16px;
+  margin: 12px 0;
+  color: #666;
+}
 </style>
