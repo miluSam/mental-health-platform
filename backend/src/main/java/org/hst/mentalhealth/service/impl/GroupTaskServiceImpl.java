@@ -199,7 +199,7 @@ public class GroupTaskServiceImpl implements GroupTaskService {
                 log.info("创建参与者记录，任务ID: {}, 用户ID: {}", task.getId(), student.getUserId());
                 
                 // 使用 sendAssessmentReminder 传入 scaleId，用于前端跳转
-                messageService.sendAssessmentReminder(student.getUserId(), taskInfo, task.getScaleId());
+                messageService.sendAssessmentReminder(student.getUserId(), taskInfo, task.getScaleId(), task.getEndTime());
             } catch (Exception e) {
                 log.warn("创建参与者记录或发送通知失败，学生ID: {}", student.getId(), e);
             }

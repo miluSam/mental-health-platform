@@ -95,11 +95,23 @@ public class MessageServiceImpl implements MessageService {
     
     @Override
     public void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId) {
+        sendAssessmentReminder(receiverId, scaleName, assessmentId, null);
+    }
+    
+    @Override
+    public void sendAssessmentReminder(Long receiverId, String scaleName, Long assessmentId, LocalDateTime deadline) {
         Message message = new Message();
         message.setReceiverId(receiverId);
         message.setMessageType(Message.MessageType.ASSESSMENT_REMINDER);
         message.setTitle("测评提醒");
-        message.setContent("您有一个待完成的测评：" + scaleName + "，请及时完成。");
+        String content = "您有一个待完成的测评：" + scaleName;
+        if (deadline != null) {
+            content += "，截止时间：" + deadline.toString().replace("T", " ").substring(0, 16);
+            // 在内容末尾添加机器可读的截止时间标记
+            content += " [DEADLINE:" + deadline.toString() + "]";
+        }
+        content += "，请及时完成。";
+        message.setContent(content);
         message.setRelatedId(assessmentId);
         message.setIsRead(false);
         message.setCreatedTime(LocalDateTime.now());

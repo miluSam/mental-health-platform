@@ -181,7 +181,8 @@ public class TeacherAssessmentServiceImpl implements TeacherAssessmentService {
                 messageService.sendAssessmentReminder(
                     student.getUserId(), 
                     scaleName + "（" + task.getTaskName() + "）", 
-                    task.getScaleId()
+                    task.getScaleId(),
+                    task.getEndTime()
                 );
             } catch (Exception e) {
                 log.warn("发送测评通知失败，学生ID: {}", student.getUserId(), e);
