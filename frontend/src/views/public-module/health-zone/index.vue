@@ -23,8 +23,9 @@ const likedResourceIds = ref<Set<number>>(new Set());
 const getImageUrl = (url: string) => {
   if (!url) return '';
   if (url.startsWith('http')) return url;
+  // 后端有context-path /api，静态资源也在/api下
   const baseUrl = import.meta.env.VITE_SERVICE_BASE_URL || 'http://localhost:8080/api';
-  return baseUrl.replace('/api', '') + url;
+  return baseUrl + url;
 };
 
 // 从Markdown内容中提取第一张图片URL
