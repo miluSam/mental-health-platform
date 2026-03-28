@@ -362,6 +362,16 @@ onMounted(() => {
 .resource-card {
   transition: all 0.3s;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.resource-card :deep(.el-card__body) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 16px;
 }
 
 .resource-card:hover {
@@ -417,6 +427,9 @@ onMounted(() => {
 
 .resource-content {
   padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .resource-title {
@@ -443,6 +456,7 @@ onMounted(() => {
   margin-bottom: 12px;
   font-size: 12px;
   color: #999;
+  margin-top: auto; /* 将作者信息及下方内容统一推至底部对齐 */
 }
 
 .meta-item {
@@ -520,6 +534,16 @@ onMounted(() => {
 
 .contact-card {
   text-align: center;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-card :deep(.el-card__body) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
 }
 
 .contact-header {
@@ -548,6 +572,7 @@ onMounted(() => {
 .contact-info {
   text-align: left;
   margin-bottom: 16px;
+  flex: 1; /* 撑开中间空间，使底部按钮对齐 */
 }
 
 .info-row {
