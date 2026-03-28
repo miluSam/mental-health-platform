@@ -2,7 +2,7 @@
   "name": "@sa/elp",
   "type": "module",
   "version": "1.3.15",
-  "description": "A fresh and elegant admin template, based on Vue3、Vite7、rolldown-vite、TypeScript、ElementPlus and UnoCSS. 一个基于Vue3、Vite7、rolldown-vite、TypeScript、ElementPlus and UnoCSS的清新优雅的中后台模版。",
+  "description": "一个清新优雅的心理健康管理系统，基于 Vue3、Vite7、TypeScript、ElementPlus 和 UnoCSS。",
   "author": {
     "name": "Soybean",
     "email": "soybeanjs@outlook.com",
