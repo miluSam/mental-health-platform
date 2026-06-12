@@ -132,6 +132,8 @@ dist-ssr/
 
 # Build directories
 build/
+!build/
+!build/**/*.ts
 out/
 
 # IDE files

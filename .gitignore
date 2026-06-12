@@ -9,6 +9,8 @@
 **/node_modules/
 **/target/
 **/build/
+!frontend/build/
+!frontend/build/**/*.ts
 **/dist/
 **/.idea/
 **/.vscode/
