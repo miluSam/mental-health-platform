@@ -1,0 +1,17 @@
+# Public repository safety
+**/.env
+**/.env.*
+!**/.env.example
+**/application.yml
+**/application.properties
+**/application-prod.properties
+!**/application.example.yml
+**/node_modules/
+**/target/
+**/build/
+**/dist/
+**/.idea/
+**/.vscode/
+**/uploads/
+**/backups/
+*.sql
